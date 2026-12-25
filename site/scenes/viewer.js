@@ -14,7 +14,7 @@ const color = {
 };
 // Flat colours for the parts of the model kit, by material name.
 const paint = {
-  'RAL blue grey, satin powder coat': 0x1f8ff0, 'Anodised panel': 0x1b1d22, 'Brushed steel': 0xffffff,
+  'RAL blue grey, satin powder coat': 0xffc928, 'Anodised panel': 0x1b1d22, 'Brushed steel': 0xffffff,
   'Silver fastener': 0x1b1d22, 'Moulded EPDM': 0x1b1d22, 'Tire tread': 0x1b1d22, 'Textured polymer': 0x1b1d22,
   'Ivory screen print': 0x1b1d22, 'Safety amber': 0xffc928, 'E-stop red': 0xff5b3a, 'Optical lens': 0x1f5ff2,
   'Registration blue': 0xc8f036, 'Station anodised aluminium': 0xffffff, 'Placard PVC': 0xffffff,
