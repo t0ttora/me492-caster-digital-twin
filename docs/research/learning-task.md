@@ -2,7 +2,9 @@
 
 Secondary objective | Motion prediction within 28 hours
 
-**27 November evidence review.** The ViNT offline inference and Gazebo replay interface check belong to the JANUS docking study. The RQ3 telemetry yaw-error predictor, matched baselines and held-out evaluation still need suitable run-level data. [JANUS experiment record](../progress/2026-11-27-janus-experiments.md)
+**27 November evidence review.** The ViNT offline inference and Gazebo replay interface check belong to the Caster twin docking study. The RQ3 telemetry yaw-error predictor, matched baselines and held-out evaluation still need suitable run-level data. [Caster twin experiment record](../progress/2026-11-27-janus-experiments.md)
+
+**25 December update.** A first predictor has been evaluated offline on private recordings. Methods, relative results and limits are in the [progress record](../progress/2026-12-25-calibration-and-prediction.md).
 
 ## Prediction task
 

@@ -1,7 +1,7 @@
 # Visual navigation shortlist and test plan
 
 Two independent reviews considered pretrained navigation policies for
-JANUS. The first experiment is ViNT for visual staging, with GNM as
+Caster twin. The first experiment is ViNT for visual staging, with GNM as
 the smaller learned comparison. The decision baseline is Nav2 to a
 mapped staging pose followed by the classical QR approach. A frozen
 ViNT policy would use the six-frame history, taught views and a
@@ -17,9 +17,9 @@ subsequently ran on an Apple M2 with MPS and CPU. With 11 windows from
 the upstream GoStanford demonstration, each prediction produced five
 finite waypoints and a distance value. The p95 on 200 warmed, tensor-input
 forwards was 186.7 ms on MPS and 1330.6 ms on four-thread CPU. This measures
-model forward only. JANUS task gain and full camera-to-command latency
+model forward only. Caster twin task gain and full camera-to-command latency
 still require matched episodes. One separate CPU interface check used
-six rendered Gazebo JANUS frames with an independently identified goal
+six rendered Gazebo Caster twin frames with an independently identified goal
 frame from later in the same approach. It returned five finite waypoints
 and a distance value in offline inference.
 

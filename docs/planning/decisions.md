@@ -2,7 +2,7 @@
 
 ## 27 November 2026 · Evidence update
 
-Native Simscape and a Linux ROS 2 Jazzy/Gazebo Harmonic environment now have execution records. The 40-case qualification covers the specified simulation checks. G1–G4 remain blocked on platform access, pilot data, independent pose and calibration. G5–G6 await their decisions. [JANUS experiment record](../progress/2026-11-27-janus-experiments.md) · [Gate requirements](decision-gates.md)
+Native Simscape and a Linux ROS 2 Jazzy/Gazebo Harmonic environment now have execution records. The 40-case qualification covers the specified simulation checks. G1–G4 remain blocked on platform access, pilot data, independent pose and calibration. G5–G6 await their decisions. [Caster twin experiment record](../progress/2026-11-27-janus-experiments.md) · [Gate requirements](decision-gates.md)
 
 ## Recorded decisions
 

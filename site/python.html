@@ -5,7 +5,7 @@
     <p>How the MATLAB caster model became a repeatable Python experiment for torque response, path tracking and QR docking.</p>
   </header>
   <nav class="jump-links result-nav" aria-label="Development log sections">
-    <a href="#mechanics">Physics port</a><a href="#tracking">Controller and profiles</a><a href="#docking">JANUS docking</a><a href="#experiment">Run Python source</a><a href="#terminal">Terminal lab</a><a href="#source">Code and data</a>
+    <a href="#mechanics">Physics port</a><a href="#tracking">Controller and profiles</a><a href="#docking">Caster twin docking</a><a href="#experiment">Run Python source</a><a href="#terminal">Terminal lab</a><a href="#source">Code and data</a>
   </nav>
 
   <section class="log-chapter" id="mechanics">
@@ -21,14 +21,14 @@
     <div class="log-evidence">
       <div class="log-figure-grid">
         <figure><a href="assets/development/python-control-geometry.svg"><img src="assets/development/python-control-geometry.svg" loading="lazy" alt="Controller diagram showing reference and actual robot frames, heading and tracking error"></a><figcaption><strong>Tracking error geometry.</strong> The controller resolves the displacement into along-body and cross-body terms. Heading error supplies the third input.</figcaption></figure>
-        <figure><a href="reports/janus/python/M04-python-nominal/overview.png"><img src="reports/janus/python/M04-python-nominal/overview.png" loading="lazy" alt="JANUS M04 plots for trajectory, caster response and wheel effort"></a><figcaption><strong>Recorded JANUS S path.</strong> Use the trajectory and time-series panels together. The nominal run used two opposing arcs and recorded 12.62 mm cross-track RMSE.</figcaption></figure>
+        <figure><a href="reports/janus/python/M04-python-nominal/overview.png"><img src="reports/janus/python/M04-python-nominal/overview.png" loading="lazy" alt="Caster twin M04 plots for trajectory, caster response and wheel effort"></a><figcaption><strong>Recorded Caster twin S path.</strong> Use the trajectory and time-series panels together. The nominal run used two opposing arcs and recorded 12.62 mm cross-track RMSE.</figcaption></figure>
       </div>
       <p>We compared baseline timing and quintic timing on four manoeuvres and two synthetic surfaces. In the reference-surface S turn, the published spatial RMSE fell from 11.62 mm to 1.05 mm. The reversal took 6.94 s with baseline timing and 7.50 s with smooth timing, so completion time matters alongside error.</p>
       <ul class="evidence-links"><li><a href="records/docs/research/python-v2-3-synthetic-study.html">Full profile and caster sensitivity tables ↗</a></li><li><a href="report-Arche_V2_Controller_Design_EN.html">Controller derivation ↗</a></li><li><a href="https://github.com/t0ttora/me492-caster-digital-twin/blob/main/caster-physics-python-v2/twin.py">Tracking implementation ↗</a></li></ul>
     </div>
   </section>
   <section class="log-chapter" id="docking">
-    <header><p class="eyebrow">JANUS qualification</p><h2>Testing docking and recovery</h2><p>JANUS added waypoint gates, camera-relative QR observations and a docking state machine. A fresh matching marker must hold in the inner band before advance. Loss, stale frames and wrong IDs can suppress the forward command.</p></header>
+    <header><p class="eyebrow">Caster twin qualification</p><h2>Testing docking and recovery</h2><p>This stage added waypoint gates, camera-relative QR observations and a docking state machine. A fresh matching marker must hold in the inner band before advance. Loss, stale frames and wrong IDs can suppress the forward command.</p></header>
     <div class="log-evidence">
       <div class="log-figure-grid">
         <figure><a href="reports/janus/python/Q02-python-left/overview.png"><img src="reports/janus/python/Q02-python-left/overview.png" loading="lazy" alt="Python Q02 left-offset QR approach and command history"></a><figcaption><strong>Q02 · Left-offset approach.</strong> Follow the change in heading before forward travel. The mirrored right-offset case checks the sign of that correction.</figcaption></figure>
@@ -80,9 +80,9 @@
     <h2>Code and data</h2>
     <ul class="evidence-links">
       <li><a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/caster-physics-python">Torque-driven Python model ↗</a></li>
-      <li><a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/caster-physics-python-v2">Tracking and JANUS docking source ↗</a></li>
+      <li><a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/caster-physics-python-v2">Tracking and Caster twin docking source ↗</a></li>
       <li><a href="downloads/arche-python-lab.zip" download>Browser source bundle · ZIP ↓</a></li>
-      <li><a href="reports/janus/python/measurements.csv">Released JANUS measurements · CSV</a></li>
+      <li><a href="reports/janus/python/measurements.csv">Released Caster twin measurements · CSV</a></li>
     </ul>
   </section>
 </section>

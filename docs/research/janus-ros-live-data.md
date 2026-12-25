@@ -10,4 +10,4 @@ These three runs used Ubuntu 24.04 arm64, ROS 2 Jazzy and Gazebo Harmonic. All c
 
 The CSVs export selected fields from the recorded telemetry in capture order. Each row has a source, such as the simulation clock, world pose, odometry, joint states, a controller request, a guard output or a QR observation. A blank field means that source did not supply it. Times use seconds, distances use meters, linear velocity uses meters per second and angular values use radians or radians per second. The case checks in each JSON also retain summary counts and configured limits. Q08 also reports the detector latency in wall-clock milliseconds.
 
-[ROS 2 source and runbook](https://github.com/t0ttora/me492-caster-digital-twin/tree/main/janus/ros2) · [JANUS experiment record](../progress/2026-11-27-janus-experiments.md)
+[ROS 2 source and runbook](https://github.com/t0ttora/me492-caster-digital-twin/tree/main/janus/ros2) · [Caster twin experiment record](../progress/2026-11-27-janus-experiments.md)

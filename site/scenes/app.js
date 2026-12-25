@@ -397,7 +397,7 @@ function record() {
       const type=recorder.mimeType||chunks[0].type;
       const url=URL.createObjectURL(new Blob(chunks,{type}));
       const a=document.createElement('a');
-      a.href=url;a.download='JANUS-'+id+'-kosu-'+variant+(type.includes('mp4')?'.mp4':'.webm');
+      a.href=url;a.download='caster-twin-'+id+'-kosu-'+variant+(type.includes('mp4')?'.mp4':'.webm');
       a.click();
       setTimeout(()=>URL.revokeObjectURL(url),3000);
     }
