@@ -325,3 +325,21 @@ h3,b,strong{font-weight:500;letter-spacing:-.015em}
   .page-tasks .task summary .badge{grid-column:3;grid-row:1}
   .record-group li{grid-template-columns:minmax(0,1fr);gap:4px;padding:14px}
 }
+
+/* Page transitions: the mat edges and header stay put while the content changes. */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  .ruler{view-transition-name:mat-top}
+  .rail:not(.rail-right){view-transition-name:mat-left}
+  .rail-right{view-transition-name:mat-right}
+  :is(.frame,.lab-frame)>.header{view-transition-name:site-header}
+  ::view-transition{background:#fff}
+  ::view-transition-group(site-header){z-index:1}
+  ::view-transition-group(mat-top),::view-transition-group(mat-left),::view-transition-group(mat-right){z-index:2}
+  ::view-transition-old(mat-top),::view-transition-old(mat-left),::view-transition-old(mat-right){display:none}
+  ::view-transition-new(mat-top),::view-transition-new(mat-left),::view-transition-new(mat-right){animation:none}
+  ::view-transition-old(root){animation:page-out .12s ease-in both}
+  ::view-transition-new(root){animation:page-in .32s cubic-bezier(.22,1,.36,1) .08s both}
+}
+@keyframes page-out{to{opacity:0}}
+@keyframes page-in{from{opacity:0;transform:translateY(14px)}}
