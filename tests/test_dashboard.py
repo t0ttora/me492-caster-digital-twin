@@ -94,6 +94,15 @@ class DashboardTests(unittest.TestCase):
     def test_each_case_has_a_replay_and_video(self):
         output = ROOT / '_site/scenes'
         index = json.loads((output / 'data/index.json').read_text())['cases']
+        caster = [case for case in index if case['id'].startswith('C')]
+        index = [case for case in index if case not in caster]
+        self.assertEqual([case['id'] for case in caster], ['C01', 'C02', 'C03'])
+        for case in caster:
+            tracks = json.loads((output / f"data/{case['id']}.json").read_text())['tracks']
+            self.assertEqual(len(tracks), case['variants'])
+            for track in tracks:
+                self.assertEqual(track['setup']['layout'], 'front')
+                self.assertIn('Not checked against a measured caster angle', track['setup']['fixtureNote'])
         self.assertEqual(len(index), 40)
         self.assertEqual(sum(case['variants'] for case in index), 59)
         page = self.pages['results']

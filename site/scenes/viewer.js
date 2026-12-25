@@ -14,7 +14,7 @@ const color = {
 };
 // Flat colours for the parts of the model kit, by material name.
 const paint = {
-  'RAL blue grey, satin powder coat': 0x1f8ff0, 'Anodised panel': 0x1b1d22, 'Brushed steel': 0xffffff,
+  'RAL blue grey, satin powder coat': 0xffc928, 'Anodised panel': 0x1b1d22, 'Brushed steel': 0xffffff,
   'Silver fastener': 0x1b1d22, 'Moulded EPDM': 0x1b1d22, 'Tire tread': 0x1b1d22, 'Textured polymer': 0x1b1d22,
   'Ivory screen print': 0x1b1d22, 'Safety amber': 0xffc928, 'E-stop red': 0xff5b3a, 'Optical lens': 0x1f5ff2,
   'Registration blue': 0xc8f036, 'Station anodised aluminium': 0xffffff, 'Placard PVC': 0xffffff,
@@ -28,6 +28,8 @@ const steps = new THREE.DataTexture(new Uint8Array([176, 255]), 2, 1, THREE.RedF
 steps.minFilter = steps.magFilter = THREE.NearestFilter;
 steps.needsUpdate = true;
 const ZERO = new Vector3();
+// Front layout: the drive axle sits at the rear, so the body moves forward over it.
+const FRONT_BODY_SHIFT = .19;
 
 const xyz = (x, y, z) => new Vector3(x, z, -y);
 
@@ -61,6 +63,7 @@ function fit(track) {
   const { setup } = track;
   const points = track.samples.map(p => p.slice(1, 3));
   points.push(...setup.markers, ...setup.targets);
+  if (setup.layout === 'front') for (const [, x, y,, yaw] of track.samples) points.push([x + .45*Math.cos(yaw), y + .45*Math.sin(yaw)]);
   for (const b of setup.boxes) {
     points.push([b.p[0] - b.d[0]/2, b.p[1] - b.d[1]/2], [b.p[0] + b.d[0]/2, b.p[1] + b.d[1]/2]);
   }
@@ -238,7 +241,8 @@ export class JanusViewer {
       this.camera.position.copy(this.controls.target).add(offset);
       this.controls.enableRotate = true;
     } else if (view === 'robot') {
-      this.controls.target.copy(this.robot.position).addScaledVector(UP,.075);
+      this.controls.target.copy(this.robot.position).addScaledVector(UP,.075)
+        .add(new Vector3(this.bodyShift,0,0).applyQuaternion(this.robot.quaternion));
       this.camera.position.copy(this.controls.target).add(xyz(-.59,-.72,.44));
       this.controls.enableRotate = true;
     } else if (view === 'top') {
@@ -442,6 +446,11 @@ export class JanusViewer {
     for (const [role,dx,dy,scale] of placements[meta.id]||[]) this.placeProp(role,[cx+dx*w,cy+dy*h,0],scale);
 
     this.robot=this.copy('ROBOT',this.stage);
+    const front = setup.layout === 'front';
+    const shift = this.bodyShift = front ? FRONT_BODY_SHIFT : 0;
+    const pivotX = front ? setup.pivot : -.180;
+    for (const part of this.robot.children) if (!/^(WHEEL_[LR]|CASTER_SWIVEL|Drive)/.test(part.name)) part.position.x += shift;
+    this.robot.getObjectByName('CASTER_SWIVEL').position.x = pivotX;
     this.head=this.copy('CAMERA_HEAD',this.robot);
     this.head.position.copy(xyz(...setup.camera));
     this.head.rotation.y=setup.cameraYaw;
@@ -455,14 +464,14 @@ export class JanusViewer {
       this.shaft('Drive hub spacer',.021,.035,[0,side*.169,0],this.robot,true);
       this.shaft('Drive axle',.011,.054,[0,side*.166,0],this.robot,true);
     }
-    const mount = this.box('Caster chassis mount',[.082,.080,.015],[-.180,0,.020],'edge',this.robot);
+    const mount = this.box('Caster chassis mount',[.082,.080,.015],[pivotX,0,.020],'edge',this.robot);
     this.shaft('Caster swivel spindle',.015,.042,[0,0,-.008],swivel);
     this.shaft('Caster fork axle',.006,.041,[-.05,0,-.060],swivel,true);
 
     // The mast attaches to the cover and the sensor bracket without moving the optical datum.
     const bracketX = cameraX - .018 * Math.cos(setup.cameraYaw);
     const bracketY = cameraY - .018 * Math.sin(setup.cameraYaw);
-    const baseX = THREE.MathUtils.clamp(bracketX,-.196,.174);
+    const baseX = THREE.MathUtils.clamp(bracketX,shift-.196,shift+.174);
     const baseY = THREE.MathUtils.clamp(bracketY,-.105,.105);
     const mastTop = cameraZ - .035;
     this.box('Camera bracket riser',[.019,.053,.014],[-.018,0,-.025],'mast',this.head);

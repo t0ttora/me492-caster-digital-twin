@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 const query = selector => [...document.querySelectorAll(selector)];
 const filters = query('[data-filter]');
 const views = query('[data-view]');
-const categories = { M:'Motion', Q:'QR docking', O:'Operations' };
+const categories = { C:'Caster', M:'Motion', Q:'QR docking', O:'Operations' };
 const runLabels = {
   'Kayıtlı koşu':'Recorded run', 'Canlı fren':'Live braking', 'Python fren basamağı':'Brake step',
   'Dar alanda düzeltilen rota':'Revised corridor route', 'İlk rota · temas':'Original route · wall contact',
@@ -43,6 +43,8 @@ const eventLabels = {
   contact:'Contact', virtual_contact:'Simulated contact', charge_confirmed:'Charge confirmed in simulation',
   duplicate_ids:'Duplicate markers', wrong_id:'Wrong marker', timeout:'Timed out',
   search_timeout:'Search timed out', search:'Searching', reacquired:'QR reacquired',
+  forward_command:'Drive forward', reverse_command:'Drive in reverse', turn_command:'Turn in place', stop_command:'Stop',
+  caster_half_swing:'Caster halfway round',
   stop:'Stopped', guard_stop:'Guard stopped motion', hold:'Holding', fault:'Fault',
   odom_stale:'Odometry stale', odom_fresh:'Odometry fresh',
   operator_authorize:'Operator authorization', unauthorized:'Command rejected',
@@ -221,6 +223,12 @@ function installTrack() {
   $('current-event').textContent='—';
   $('origin').textContent=poseLabels[track.basis] || track.basis;
   $('raw-path').textContent=track.sourceSha256;
+  const simulated=current.meta.id.startsWith('C');
+  $('result-link').hidden=simulated;
+  $('clip-link').hidden=simulated;
+  $('fallback-clip').hidden=simulated;
+  $('layout-note').hidden=simulated;
+  document.querySelector('label[for=variant]').textContent=simulated ? 'Simulated run' : 'Recorded run';
   $('fixture-path').textContent=track.setup.fixtureProvenance;
   const fixtureNote = $('fixture-note');
   fixtureNote.hidden = !track.setup.fixtureNote;
@@ -285,7 +293,7 @@ function seek(t) {
     const swivel = track.jointSignals.includes('caster') ? angle(p[5]) : null;
     $('angle').textContent=angle(p[4])+' / '+(swivel ?? '—');
     $('caster-measurement').textContent=swivel === null ?
-      'Swivel angle unavailable for this run' : 'Logged swivel · '+swivel;
+      'Swivel angle unavailable for this run' : (current.meta.id.startsWith('C') ? 'Simulated swivel · ' : 'Logged swivel · ')+swivel;
     $('velocity').textContent=fmt.format(p[9])+' m/s';
   }
   const e=latestAt(track.events,time);
@@ -498,7 +506,7 @@ function fromAddress() {
   const params=new URLSearchParams(location.search);
   const id=params.get('vaka')?.toUpperCase();
   const run=Number(params.get('kosu'));
-  return [list.some(c=>c.id===id)?id:'Q04',Number.isSafeInteger(run)?Math.max(0,run-1):0];
+  return [list.some(c=>c.id===id)?id:'C01',Number.isSafeInteger(run)?Math.max(0,run-1):0];
 }
 function viewFromAddress() {
   const requested = new URLSearchParams(location.search).get('view');

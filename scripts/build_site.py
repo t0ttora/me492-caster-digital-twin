@@ -579,6 +579,8 @@ def build(issues, comments):
     scene_environments = {}
     for scene in scene_index['cases']:
         code = scene['id']
+        if code.startswith('C'):  # Caster cases carry their own text and are not part of the qualification matrix.
+            continue
         assert re.fullmatch(r'[MQO][0-9]{2}', code), f'Invalid scene code: {code}'
         tracks = json.loads((scenes_dir / f'data/{code}.json').read_text())['tracks']
         assert len(tracks) == scene['variants'], f'Wrong run count: {code}'
