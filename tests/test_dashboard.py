@@ -34,7 +34,7 @@ class DashboardTests(unittest.TestCase):
     def test_real_content_without_javascript(self):
         self.assertEqual(self.html.count('class="task"'), 22)
         self.assertEqual(self.html.count('data-kind="gate"'), 6)
-        for phrase in ['Scope and preparation', 'Completed before the Arche visit', 'Published reports', 'Oluş Emre Demir']:
+        for phrase in ['Scope and preparation', 'Completed work', 'Published reports', 'Oluş Emre Demir']:
             self.assertIn(phrase, self.html)
 
     def test_links_and_public_artifact(self):
@@ -69,6 +69,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('id="current-work-title"', overview)
         self.assertIn('href="prediction.html"', overview)
         self.assertIn('nothing has run on the robot yet', overview)
+        self.assertIn('id="research-status"', overview)
         self.assertNotIn('environment checks', overview)
         for technical_page in ('python', 'simscape', 'ros-gazebo'):
             self.assertIn(f'href="{technical_page}.html"', overview)

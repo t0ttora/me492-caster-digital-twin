@@ -14,8 +14,17 @@
     </div>
     <dl class="overview-milestones">
       <div><dt>Latest work</dt><dd><a href="prediction.html">Calibration and prediction</a></dd></div>
-      <div><dt>Next project step</dt><dd><a href="prediction.html#limits">Controlled confirmation recordings</a></dd></div>
+      <div><dt>Next project step</dt><dd><a href="prediction.html#limits">Profile comparison and new recordings</a></dd></div>
       <div><dt>Course schedule</dt><dd><a href="roadmap.html#deadlines">Deadlines</a></dd></div>
+    </dl>
+  </section>
+
+  <section class="technical-section" id="research-status" aria-labelledby="research-status-title">
+    <h2 id="research-status-title">Where the research questions stand</h2>
+    <dl class="research-ledger technical-ledger">
+      <div><dt>RQ1 · Model fidelity</dt><dd><strong>Partly answered.</strong> The calibrated caster model has 18% lower yaw-rate error than a model with no caster physics. It gains almost nothing in straight driving and does not reproduce the sharp caster disturbance. Position accuracy is untested. <a href="prediction.html#twin">Evidence ↗</a></dd></div>
+      <div><dt>RQ2 · Motion profiles</dt><dd><strong>Open.</strong> The smoother profile has been compared only in simulation. The comparison on the physical robot is planned for the next session. <a href="records/docs/research/python-v2-3-synthetic-study.html">Simulation study ↗</a></dd></div>
+      <div><dt>RQ3 · Yaw prediction</dt><dd><strong>Promising in straight driving, not usable in turns.</strong> New recordings with more turns are planned, with part of them kept aside as a final test. <a href="prediction.html#prediction">Evidence ↗</a></dd></div>
     </dl>
   </section>
 
@@ -23,7 +32,7 @@
     <section aria-labelledby="current-work-title">
       <h2 id="current-work-title">What we’re working on now</h2>
       <p>We are comparing model architectures under the conditions a live robot would impose: past motion and the current command only. False warnings are the main weakness, so reducing them comes first.</p>
-      <p>In parallel, we are preparing a real-time version that only observes. A new recording session will provide a confirmation set that the model has never seen.</p>
+      <p>In parallel, we are preparing a real-time version that only observes. The next session will compare the two speed profiles on the robot and collect new recordings, including turns and a confirmation set that the model has never seen.</p>
       <ul class="evidence-links"><li><a href="records/docs/research/experiment-protocol.html">Pilot protocol ↗</a></li><li><a href="records/docs/access/access-register.html">Access register ↗</a></li></ul>
     </section>
 

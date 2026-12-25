@@ -26,4 +26,10 @@ One robot, one recording session. The held-out recordings were viewed several ti
 
 ## Next
 
-Compare model architectures under live conditions, reduce false warnings, prepare an observe-only real-time version, and collect a controlled confirmation set.
+Compare model architectures under live conditions, reduce false warnings, prepare an observe-only real-time version, compare the baseline and smoother speed profiles on the physical robot, and record more turns together with a controlled confirmation set. The calibrated parameters have not yet been run in Simscape or Gazebo.
+
+## Research questions
+
+- RQ1, model fidelity: partly answered. Yaw-rate error improved; position accuracy is untested.
+- RQ2, motion profiles: open. Compared only in simulation.
+- RQ3, prediction: promising in straight driving, not usable in turns.

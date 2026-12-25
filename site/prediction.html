@@ -60,12 +60,13 @@
 <section class="section technical-section" id="limits" aria-labelledby="limits-title">
   <h2 id="limits-title">Limits and next steps</h2>
   <ul>
+    <li>The calibrated parameters have not been run in Simscape or Gazebo. The published simulation cases use the earlier provisional values.</li>
     <li>The data are few: one robot and one recording session. Scores were still rising when the last quarter of the training data was added.</li>
     <li>I looked at the held-out recordings several times during development. New, untouched recordings are needed to confirm these numbers.</li>
     <li>There was no independent position reference, so position accuracy is not claimed.</li>
     <li>That the caster causes these disturbances is an inference from their timing. The caster was not observed directly.</li>
     <li>The size of a disturbance is still predicted poorly.</li>
   </ul>
-  <p>In progress: comparing model architectures under live conditions, reducing false warnings, and a real-time version that first only observes. Next: a controlled recording session kept aside as the final test.</p>
+  <p>In progress: comparing model architectures under live conditions, reducing false warnings, and a real-time version that first only observes. Next: a session that compares the baseline and smoother speed profiles on the robot and records more turns, with part of the data kept aside as the final test.</p>
   <ul class="evidence-links"><li><a href="records/docs/progress/2026-12-25-calibration-and-prediction.html">Dated progress record ↗</a></li><li><a href="records/docs/research/learning-task.html">Original prediction task ↗</a></li><li><a href="python.html">Caster model in Python ↗</a></li></ul>
 </section>
