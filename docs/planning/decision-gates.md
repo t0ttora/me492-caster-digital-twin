@@ -2,6 +2,8 @@
 
 Dependencies that determine the permitted conclusions
 
+**25 December evidence review.** Physical recordings and a first calibration are available. G3 remains blocked on an independent pose reference. The other gates have partial evidence, and no gate decision has been recorded.
+
 **27 November evidence review.** G1–G4 are blocked on the company data route, usable pilot, independent pose or physical calibration. G5–G6 are planned and await evidence review. The dates below are the original decision targets. Follow the [live gate records](https://t0ttora.github.io/me492-caster-digital-twin/decisions.html) and the [access register](../access/access-register.md).
 
 | Gate | Evidence and decision |
