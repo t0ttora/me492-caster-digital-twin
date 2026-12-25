@@ -385,3 +385,8 @@ html:not([data-embed]) .lab-layout::after {
   content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none;
   border: 5px solid #1f8ff0; border-radius: inherit;
 }
+
+/* The same cutting-mat edges as the other pages. */
+html:not([data-embed]) .lab-frame { margin: var(--ruler) 30px 0; height: calc(100dvh - var(--ruler)); padding-top: 0; }
+html[data-embed] :is(.ruler,.rail) { display: none; }
+@media (max-width: 760px) { html:not([data-embed]) .lab-frame { margin-inline: 12px; } }

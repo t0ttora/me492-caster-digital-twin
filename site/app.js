@@ -19,13 +19,14 @@ function updateTasks() {
   for (const button of filters) {
     button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     button.querySelector('.filter-count').textContent = tasks.filter(task => (kind === 'all' || task.dataset.kind === kind) && matchesSearch(task) && (button.dataset.filter === 'all' || task.dataset.status === button.dataset.filter)).length;
+    button.hidden = button.dataset.filter !== 'all' && button.dataset.filter !== filter && !tasks.some(task => task.dataset.status === button.dataset.filter);
   }
   for (const button of kindFilters) {
     button.setAttribute('aria-pressed', String(button.dataset.kindFilter === kind));
     button.querySelector('.filter-count').textContent = tasks.filter(task => task.dataset.kind === button.dataset.kindFilter || button.dataset.kindFilter === 'all').length;
   }
   const statusName = filter === 'all' ? 'All statuses' : document.querySelector(`[data-filter="${filter}"]`).getAttribute('aria-label');
-  document.querySelector('#task-count').textContent = `${visible} of ${tasks.length} records · ${statusName}${query ? ` · “${search.value.trim()}”` : ''}`;
+  document.querySelector('#task-count').textContent = `${visible} of ${tasks.length} records${filter === 'all' ? '' : ` · ${statusName}`}${query ? ` · “${search.value.trim()}”` : ''}`;
   document.querySelector('#reset-tasks').hidden = filter === 'all' && kind === 'all' && !query;
   document.querySelector('#empty-tasks').hidden = visible > 0;
 }
@@ -198,82 +199,124 @@ if (weekDetails) {
 const librarySearch = document.querySelector('#library-search');
 if (librarySearch) {
   librarySearch.closest('label').hidden = false;
-  const rows = [...document.querySelectorAll('#research-index tbody tr')];
-  librarySearch.addEventListener('input', () => {
+  const groups = [...document.querySelectorAll('.record-group')];
+  const types = [...document.querySelectorAll('[data-record-filter]')];
+  let type = 'all';
+  const updateLibrary = () => {
     const query = librarySearch.value.trim().toLowerCase();
-    for (const row of rows) row.hidden = !row.textContent.toLowerCase().includes(query);
-    const count = rows.filter(row => !row.hidden).length;
-    document.querySelector('#library-count').textContent = query ? `${count} matching records` : '';
-  });
+    let count = 0;
+    for (const group of groups) {
+      let visible = 0;
+      for (const row of group.querySelectorAll('li')) {
+        row.hidden = !(type === 'all' || type === group.dataset.group) || !row.textContent.toLowerCase().includes(query);
+        if (!row.hidden) visible++;
+      }
+      group.hidden = visible === 0;
+      count += visible;
+    }
+    for (const button of types) button.setAttribute('aria-pressed', String(button.dataset.recordFilter === type));
+    document.querySelector('#library-count').textContent = `${count} ${count === 1 ? 'record' : 'records'}`;
+  };
+  librarySearch.addEventListener('input', updateLibrary);
+  types.forEach(button => button.addEventListener('click', () => {type = button.dataset.recordFilter; updateLibrary();}));
+  updateLibrary();
 }
 
 const figureViewer = document.querySelector('#figure-viewer');
 if (figureViewer?.showModal) {
-  const stage = document.querySelector('#figure-stage');
-  const image = document.querySelector('#figure-image');
+  const reel = document.querySelector('#figure-reel');
   const title = document.querySelector('#figure-title');
+  const position = document.querySelector('#figure-position');
   const caption = document.querySelector('#figure-caption');
-  const message = document.querySelector('#figure-message');
   const original = document.querySelector('#figure-original');
-  const scale = document.querySelector('#figure-scale');
-  let opener;
-
-  function resetScale() {
-    stage.classList.remove('figure-actual');
-    stage.scrollTo(0, 0);
-    scale.textContent = 'Actual size';
-  }
-
-  image.addEventListener('load', () => {
-    image.hidden = false;
-    message.hidden = true;
-    stage.setAttribute('aria-busy', 'false');
-    scale.disabled = false;
-  });
-  image.addEventListener('error', () => {
-    message.textContent = 'The figure could not load. Open the original to try again.';
-    stage.setAttribute('aria-busy', 'false');
-  });
-  scale.addEventListener('click', () => {
-    if (stage.classList.contains('figure-actual')) resetScale();
-    else {
-      stage.classList.add('figure-actual');
-      scale.textContent = 'Fit to screen';
-    }
-  });
-
-  for (const link of document.querySelectorAll('main a[href]:not([download])')) {
+  const previous = document.querySelector('#figure-prev');
+  const next = document.querySelector('#figure-next');
+  const isFigure = link => {
     const url = new URL(link.href);
-    if (url.origin !== location.origin || !/\.(png|jpe?g|svg|webp)$/i.test(url.pathname)) continue;
+    return url.origin === location.origin && /\.(png|jpe?g|svg|webp)$/i.test(url.pathname);
+  };
+  // One entry per figure: a thumbnail and a text link to the same file share it.
+  const figures = [];
+  for (const link of document.querySelectorAll('main a[href]:not([download])')) {
+    if (!isFigure(link)) continue;
+    let figure = figures.find(item => item.url === link.href);
+    if (!figure) figures.push(figure = {url: link.href, links: []});
+    figure.links.push(link);
     link.setAttribute('aria-haspopup', 'dialog');
     link.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       opener = link;
-      const previewAlt = link.querySelector('img')?.alt;
-      const description = link.closest('figure')?.querySelector('figcaption');
-      const heading = description?.querySelector('strong')?.textContent.trim();
-      title.textContent = heading || previewAlt || link.textContent.trim() || 'Research figure';
-      const text = description?.textContent.trim() || '';
-      caption.textContent = heading && text.startsWith(heading) ? text.slice(heading.length).trim() : text;
-      caption.hidden = !caption.textContent;
-      original.href = url.href;
-      image.alt = previewAlt || '';
-      image.hidden = true;
-      message.textContent = 'Loading figure…';
-      message.hidden = false;
-      stage.setAttribute('aria-busy', 'true');
-      scale.disabled = true;
-      resetScale();
+      if (!reel.childElementCount) buildReel();
       figureViewer.showModal();
-      image.src = url.href;
+      show(figures.indexOf(figure));
     });
   }
+  let current = 0, opener, dragStart;
 
-  figureViewer.addEventListener('click', event => {
-    if (event.target !== figureViewer) return;
-    const {left, right, top, bottom} = figureViewer.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) figureViewer.close();
+  function describe({links}) {
+    const holder = links.find(link => link.querySelector('img')) || links[0];
+    const alt = holder.querySelector('img')?.alt || '';
+    const description = holder.closest('figure')?.querySelector('figcaption');
+    const heading = description?.querySelector('strong')?.textContent.trim();
+    const text = description?.textContent.trim() || '';
+    return {
+      alt,
+      title: heading || alt || holder.textContent.replace('↗', '').trim() || 'Research figure',
+      text: heading && text.startsWith(heading) ? text.slice(heading.length).trim() : text,
+    };
+  }
+  function buildReel() {
+    figures.forEach((figure, index) => {
+      const slide = document.createElement('div');
+      slide.className = 'figure-slide';
+      const image = document.createElement('img');
+      image.alt = describe(figure).alt || describe(figure).title;
+      image.draggable = false;
+      image.addEventListener('error', () => {
+        slide.classList.add('has-error');
+        slide.textContent = 'The figure could not load. Open the original to try again.';
+      });
+      slide.append(image);
+      slide.addEventListener('click', () => {if (index !== current) show(index);});
+      reel.append(slide);
+    });
+  }
+  function show(index) {
+    current = Math.max(0, Math.min(figures.length - 1, index));
+    const details = describe(figures[current]);
+    title.textContent = details.title;
+    position.textContent = figures.length > 1 ? `${current + 1} / ${figures.length}` : '';
+    caption.textContent = details.text;
+    original.href = figures[current].url;
+    previous.hidden = next.hidden = figures.length < 2;
+    previous.disabled = current === 0;
+    next.disabled = current === figures.length - 1;
+    [...reel.children].forEach((slide, i) => {
+      const offset = i - current, near = Math.abs(offset) < 2;
+      slide.style.setProperty('--offset', Math.max(-2, Math.min(2, offset)));
+      slide.classList.toggle('is-current', offset === 0);
+      slide.classList.toggle('is-near', near);
+      slide.setAttribute('aria-hidden', String(offset !== 0));
+      const image = slide.querySelector('img');
+      if (near && image && !image.src) image.src = figures[i].url;
+    });
+  }
+  previous.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  document.querySelector('#figure-close').addEventListener('click', () => figureViewer.close());
+  figureViewer.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft') show(current - 1);
+    if (event.key === 'ArrowRight') show(current + 1);
   });
+  reel.addEventListener('pointerdown', event => {dragStart = event.clientX;});
+  reel.addEventListener('pointerup', event => {
+    const moved = event.clientX - (dragStart ?? event.clientX);
+    dragStart = undefined;
+    if (Math.abs(moved) > 45) show(current - Math.sign(moved));
+  });
+  reel.addEventListener('pointercancel', () => {dragStart = undefined;});
+  // The white area around the figure closes the viewer.
+  reel.addEventListener('click', event => {if (event.target === reel) figureViewer.close();});
   figureViewer.addEventListener('close', () => opener?.focus({preventScroll: true}));
 }

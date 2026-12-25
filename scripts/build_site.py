@@ -23,7 +23,10 @@ GH = f'https://github.com/{REPO}'
 PAGES = [('index', 'Overview'), ('results', 'Results'), ('prediction', 'Prediction'), ('progress', 'Progress'), ('vision', 'Vision'), ('python', 'Python'), ('simscape', 'Native Simscape'), ('ros-gazebo', 'ROS 2 / Gazebo'), ('tasks', 'Tasks'), ('roadmap', 'Roadmap'), ('decisions', 'Decisions'), ('library', 'Library'), ('about', 'About')]
 REPORTS = [('ME492_Final_Roadmap_and_Arche_Visit_EN', 'Execution baseline & Arche visit'), ('ME492_Timetable_EN', 'Semester timetable'),
            ('Arche_Academic_Report_Typeset_EN_2026-11-16', 'Academic simulation progress report'),
-           ('Arche_V2_Controller_Design_EN', 'Python V2 controller calculations')]
+           ('Arche_V2_Controller_Design_EN', 'Python V2 controller calculations'),
+           ('Arche_Mechanical_Derivation_EN', 'Mechanical derivation of the caster model'), ('Arche_Calculation_Proofs_EN', 'Calculation proofs')]
+MODEL_REPORTS = {'Arche_Mechanical_Derivation_EN', 'Arche_Calculation_Proofs_EN'}  # Kept beside the Python model.
+METHODS = ['caster-physics-python-v2/docs/' + name for name in ('controller-gain-design.md', 'formula-sources.md', 'inertia-alignment.md', 'validation-and-scope.md')]
 STATUS = {'planned': 'Planned', 'in-progress': 'In progress', 'blocked': 'Blocked', 'verified': 'Verified', 'closed': 'Closed · unverified', 'unclassified': 'Unclassified', 'conflicting': 'Conflicting labels'}
 ENVIRONMENTS = {'Python': 'Python', 'Simscape': 'Native Simscape', 'Gazebo Linux': 'Live Gazebo', 'Gazebo kamerası / video': 'Gazebo camera replay', 'ROS 2 Linux': 'Live ROS 2', 'ROS 2 + Gazebo Linux': 'Live ROS 2 / Gazebo'}
 
@@ -63,7 +66,10 @@ def safe_link(url, source=None):
         target = (ROOT / source.parent / parts.path).resolve()
         if target.is_relative_to(ROOT) and target.exists():
             relative = target.relative_to(ROOT)
-            mapped = document_url(relative) if relative.suffix == '.md' else f'report-{relative.stem}.html' if relative.parent == Path('reports') and relative.stem in {name for name, _ in REPORTS} else relative.as_posix()
+            published = relative.parts[0] in {'docs', 'reports'} or relative.as_posix() in {'CONTRIBUTING.md', *METHODS} or relative.stem in {name for name, _ in REPORTS}
+            if not published and (relative.suffix == '.md' or source.as_posix() in METHODS):
+                return f'{GH}/blob/main/{quote(relative.as_posix())}'
+            mapped = document_url(relative) if relative.suffix == '.md' else f'report-{relative.stem}.html' if relative.suffix == '.pdf' and relative.stem in {name for name, _ in REPORTS} else relative.as_posix()
             return mapped + (f'#{parts.fragment}' if parts.fragment else '')
         return f'{GH}/blob/main/{quote(source.parent.as_posix() + "/" + url)}'
     return f'{GH}/{url.lstrip("/")}'
@@ -129,6 +135,39 @@ def markdown(text, source=None, embedded=False):
     if code is not None:
         result.append('<pre><code>' + escape('\n'.join(code)) + '</code></pre>')
     return ''.join(result)
+
+
+RECORD_GROUPS = {'research': 'Research', 'methods': 'Methods and derivations', 'progress': 'Progress', 'planning': 'Planning and access'}
+BACK_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.5 6-6 6 6 6"/></svg>'
+
+
+def record_group(path):
+    if path.as_posix() in METHODS:
+        return 'methods'
+    if path.as_posix() == 'docs/sources.md':
+        return 'research'
+    return path.parent.name if path.parent.name in {'research', 'progress'} else 'planning'
+
+
+def record_summary(text):
+    """First plain paragraph, cut at a word boundary."""
+    for block in re.split(r'\n\s*\n', text)[1:]:
+        if re.match(r'[#|>`-]|\* |\d+\. |\[\d', block):
+            continue
+        plain = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', ' '.join(block.split())).replace('**', '').replace('`', '')
+        return plain if len(plain) <= 160 else plain[:160].rsplit(' ', 1)[0].rstrip(',.;:') + '…'
+    return ''
+
+
+def record_body(html, url):
+    """Add anchors to section headings and return the page contents list."""
+    entries = []
+    def anchor(match):
+        entries.append(re.sub(r'<[^>]+>', '', match[1]))
+        return f'<h2 id="section-{len(entries)}">{match[1]}</h2>'
+    html = re.sub(r'<h2>(.*?)</h2>', anchor, html)
+    links = ''.join(f'<a href="{url}#section-{i}">{entry}</a>' for i, entry in enumerate(entries, 1))
+    return html, f'<nav class="record-contents" aria-label="On this page">{links}</nav>' if len(entries) > 2 else '<div></div>'
 
 
 def state(issue):
@@ -249,7 +288,7 @@ def timetable_chart(weeks):
     start = date(2026, 9, 30)
     finish = date(2027, 1, 15)
     first_monday = date(2026, 10, 5)
-    review = date(2026, 11, 27)
+    review = date(2026, 12, 25)
     span = (finish - start).days
 
     def offset(day):
@@ -274,7 +313,7 @@ def timetable_chart(weeks):
     ticks = ''.join(f'<span style="left:{offset(day):.3f}%">{label}</span>' for day, label in stamps)
     return f'''<div class="gantt-scroll" role="region" aria-label="Semester Gantt timetable" tabindex="0">
 <div class="gantt" style="--review:{offset(review):.3f}%">
-<div class="gantt-row gantt-axis"><span>Planned work</span><div class="gantt-months">{ticks}<span class="gantt-review-label"><time datetime="{review}">27 Nov</time></span></div></div>
+<div class="gantt-row gantt-axis"><span>Planned work</span><div class="gantt-months">{ticks}<span class="gantt-review-label"><time datetime="{review}">25 Dec</time></span></div></div>
 {"".join(rows)}</div></div>'''
 
 
@@ -398,19 +437,33 @@ def build(issues, comments):
     for name in ('style.css', 'journal.css', 'app.js'):
         shutil.copyfile(ROOT / 'site' / name, OUT / name)
     shutil.copytree(ROOT / 'reports', OUT / 'reports', ignore=shutil.ignore_patterns('*.md', 'Arche_JANUS_*'))
-    documents = [Path('CONTRIBUTING.md'), *sorted(p.relative_to(ROOT) for p in (ROOT / 'docs').rglob('*.md')), Path('reports/README.md')]
-    doc_links = []
+    for name in MODEL_REPORTS:
+        shutil.copyfile(ROOT / f'caster-physics-python-v2/output/pdf/{name}.pdf', OUT / f'reports/{name}.pdf')
+    documents = [Path('CONTRIBUTING.md'), *sorted(p.relative_to(ROOT) for p in (ROOT / 'docs').rglob('*.md')), *map(Path, METHODS), Path('reports/README.md')]
+    record_groups = {'research': [], 'methods': [], 'progress': [], 'planning': []}
+    edges = (ROOT / 'site/edges.html').read_text()
+    layout = (ROOT / 'site/layout.html').read_text()
     for path in documents:
         text = (ROOT / path).read_text()
         title = text.splitlines()[0].lstrip('# ')
         dest = OUT / document_url(path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         relative_root = os.path.relpath(OUT, dest.parent).replace(os.sep, '/') + '/'
-        page = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="{relative_root}"><title>{escape(title)} · Arche</title><link rel="icon" href="assets/olus-emre-logo.svg"><link rel="stylesheet" href="style.css"></head><body><div class="frame"><header class="record-header"><a href="library.html">← Arche / Library</a><a href="{GH}/blob/main/{path.as_posix()}">Source on GitHub ↗</a></header><main class="record"><p class="record-meta">PUBLIC RESEARCH RECORD / {escape(path.as_posix())}</p><article class="prose">{markdown(text, path)}</article></main></div></body></html>'
+        url = document_url(path)
+        group = record_group(path)
+        body, contents = record_body(markdown(text, path), url)
+        record = f'<section class="section record"><div class="record-bar"><a class="icon-button" href="library.html" aria-label="Back to library">{BACK_ICON}</a><p class="muted small">Library / {RECORD_GROUPS[group]}</p><a class="record-source" href="{GH}/blob/main/{path.as_posix()}">Source on GitHub ↗</a></div><div class="record-layout">{contents}<article class="prose">{body}</article></div></section>'
+        page = layout.replace('<head>', f'<head><base href="{relative_root}">', 1).replace('href="#main"', f'href="{url}#main"')
+        for key, value in dict(EDGES=edges, CONTENT=record, HEADER=site_header('', 'library'), TITLE=escape(title), PAGE='record', DESCRIPTION=escape(title) + ' | Arche research record').items():
+            page = page.replace('{{' + key + '}}', value)
         dest.write_text(page)
-        doc_links.append(f'<tr><th scope="row"><a href="{document_url(path)}">{escape(title)} ↗</a></th><td>{escape(path.parent.name.upper())}</td></tr>')
+        date_label = re.search(r'\d{4}-\d{2}-\d{2}', path.name)
+        summary = record_summary(text)
+        record_groups[group].append((date_label[0] if date_label else '', f'<li><a href="{url}"><strong>{escape(title)}</strong><span>{escape(summary)}</span></a><time>{date_label[0] if date_label else ""}</time></li>'))
     shutil.copyfile(ROOT / 'docs/research/run-inventory.csv', OUT / 'records/run-inventory.csv')
-    doc_links.append('<tr><th scope="row"><a href="records/run-inventory.csv">Run inventory ↗</a></th><td>CSV</td></tr>')
+    record_groups['progress'].append(('', '<li><a href="records/run-inventory.csv"><strong>Run inventory</strong><span>Public list of physical runs, as a CSV file.</span></a><time></time></li>'))
+    doc_links = ''.join(f'<section class="record-group" data-group="{group}"><h3>{RECORD_GROUPS[group]}</h3><ul>{"".join(row for _, row in sorted(rows, key=lambda row: row[0], reverse=True))}</ul></section>' for group, rows in record_groups.items())
+    record_filters = '<button type="button" data-record-filter="all" aria-pressed="true">All</button>' + ''.join(f'<button type="button" data-record-filter="{group}" aria-pressed="false">{label}</button>' for group, label in RECORD_GROUPS.items())
     issues = sorted((i for i in issues if 'pull_request' not in i), key=lambda i: i['number'])
     tasks, journal = [], []
     weekly = [i for i in issues if any((l if isinstance(l, str) else l['name']) == 'type:weekly' for l in i['labels'])]
@@ -490,13 +543,16 @@ def build(issues, comments):
 <td>{status}</td><td class="evidence-review">{review}</td></tr>''')
         weekly_progress.append(f'<tr{issue_attr}><th scope="row">{task}</th><td>{title}</td><td>{status}</td><td class="evidence-review">{review}</td></tr>')
     gates = [i for i in issues if 'type:gate' in label_names(i)]
+    completed_work = (ROOT / 'site/tasks.html').read_text().count('Completed</span>')
     status_bars = [
+        ('Work packages completed', completed_work, completed_work, 'verified'),
         ('Weeks verified', sum(w['status'] == 'verified' for w in weeks), len(weeks), 'verified'),
         ('Weeks in progress', sum(w['status'] == 'in-progress' for w in weeks), len(weeks), 'active'),
-        ('Weeks blocked', sum(w['status'] == 'blocked' for w in weeks), len(weeks), 'blocked'),
         ('Weeks planned', sum(w['status'] == 'planned' for w in weeks), len(weeks), 'planned'),
         ('Decision gates verified', sum(state(gate) == 'verified' for gate in gates), len(gates), 'verified'),
     ]
+    if blocked := sum(w['status'] == 'blocked' for w in weeks):
+        status_bars.insert(3, ('Weeks blocked', blocked, len(weeks), 'blocked'))
     coverage_bars = []
     for prefix, label in [('M', 'Motion'), ('Q', 'QR docking'), ('O', 'Operations')]:
         family = [case for case in qualification['cases'] if case['case_id'].startswith(prefix)]
@@ -505,7 +561,7 @@ def build(issues, comments):
     journal_html = ''.join(journal_entries[:4])
     if journal_entries[4:]:
         journal_html += '<details class="fold older-entries"><summary>Earlier entries</summary>' + ''.join(journal_entries[4:]) + '</details>'
-    tokens = {'RUN_COUNT': str(run_count), 'ACCESS_SNAPSHOT': escape((ROOT / access).read_text().split('\n\n')[1]), 'COMMITS': ''.join(commits), 'ACCESS': markdown((ROOT / access).read_text(), access, embedded=True), 'DECISIONS': markdown((ROOT / decisions).read_text(), decisions, embedded=True), 'FOCUS': focus, 'PROGRESS': journal_html, 'SYNC': f'GitHub snapshot · {short_date(built.isoformat())} (Istanbul).', 'TASKS': ''.join(tasks), 'ROADMAP': ''.join(roadmap), 'DOCUMENTS': ''.join(doc_links)}
+    tokens = {'RUN_COUNT': str(run_count), 'ACCESS_SNAPSHOT': escape((ROOT / access).read_text().split('\n\n')[1]), 'COMMITS': ''.join(commits), 'ACCESS': markdown((ROOT / access).read_text(), access, embedded=True), 'DECISIONS': markdown((ROOT / decisions).read_text(), decisions, embedded=True), 'FOCUS': focus, 'PROGRESS': journal_html, 'SYNC': f'GitHub snapshot · {short_date(built.isoformat())} (Istanbul).', 'TASKS': ''.join(tasks), 'ROADMAP': ''.join(roadmap), 'DOCUMENTS': doc_links, 'RECORD_FILTERS': record_filters, 'EDGES': edges}
     tokens['JANUS_QUALIFICATION'] = qualification_summary(qualification)
     tokens['GANTT'] = timetable_chart(weeks)
     examples = (ROOT / 'scripts/browser_examples.py').read_text()
@@ -533,10 +589,9 @@ def build(issues, comments):
     (OUT / 'scenes/data/index.json').write_text(json.dumps(scene_index, ensure_ascii=False, separators=(',', ':')))
     for name in ('index.html', 'credits.html'):
         scene_page = OUT / 'scenes' / name
-        scene_page.write_text(scene_page.read_text().replace('{{HEADER}}', site_header('../', 'scenes')))
+        scene_page.write_text(scene_page.read_text().replace('{{EDGES}}', edges).replace('{{HEADER}}', site_header('../', 'scenes')))
     tokens['CASE_INDEX'] = case_index(qualification['cases'], notes, scene_environments)
     tokens['GATE_PROGRESS'] = ''.join(gate_progress)
-    layout = (ROOT / 'site/layout.html').read_text()
     for slug, title in PAGES:
         body = (ROOT / 'site' / f'{slug}.html').read_text()
         values = dict(tokens, CONTENT=body, HEADER=site_header('', slug), TITLE=title, PAGE=slug, DESCRIPTION=f'{title} | Arche ME492 research record by Oluş Emre Demir.')
@@ -550,7 +605,7 @@ def build(issues, comments):
         body = f'<section class="pdf-reader"><div class="reader-heading"><a href="library.html" aria-label="Back to library">← Library</a><h1>{escape(title)}</h1><a href="{pdf}" download>Download PDF ↓</a></div><div class="pdf-controls" role="group" aria-label="PDF controls"><div class="reader-pagination"><button id="pdf-prev" aria-label="Previous page" disabled>←</button><label>Page <input id="pdf-page" type="number" min="1" value="1" disabled></label><span id="pdf-total"></span><button id="pdf-next" aria-label="Next page" disabled>→</button></div><div class="reader-zoom"><button id="pdf-out" aria-label="Zoom out" disabled>−</button><label class="sr-only" for="pdf-fit">Page sizing</label><select id="pdf-fit" disabled><option value="width">Fit width</option><option value="page">Fit page</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select><button id="pdf-in" aria-label="Zoom in" disabled>+</button></div><button id="pdf-focus" type="button" aria-label="Focus view" aria-pressed="false">Focus</button><span id="pdf-status" role="status">Loading document…</span></div><div class="pdf-stage" data-pdf="{pdf}" tabindex="0" role="region" aria-label="PDF document. Scroll to read the following pages."></div><noscript><p class="reader-fallback">This reader requires JavaScript. <a href="{pdf}">Open the original PDF</a>.</p></noscript><link rel="stylesheet" href="assets/pdfjs/text-layer.css"><script type="module" src="assets/pdf-reader.mjs"></script></section>'
 
         page = layout
-        for key, value in dict(CONTENT=body, HEADER=site_header('', 'library'), TITLE=escape(title), PAGE='reader', DESCRIPTION=escape(title) + ' | Arche research report').items():
+        for key, value in dict(EDGES=edges, CONTENT=body, HEADER=site_header('', 'library'), TITLE=escape(title), PAGE='reader', DESCRIPTION=escape(title) + ' | Arche research report').items():
             page = page.replace('{{' + key + '}}', value)
         (OUT / f'report-{name}.html').write_text(page)
     (OUT / 'manifesto.html').write_text(
