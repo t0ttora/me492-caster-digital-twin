@@ -65,11 +65,10 @@ class DashboardTests(unittest.TestCase):
         for track, result in [('Python V2.3', '29 / 29'), ('Native Simscape', '16 / 16'), ('ROS 2 / Gazebo', '27 / 27')]:
             self.assertIn(f'>{track}</a></dt><dd>{result}</dd>', results)
         overview = self.pages['index']
-        self.assertIn('Simulation preparation is complete', overview)
+        self.assertIn('Calibrated model, first predictor', overview)
         self.assertIn('id="current-work-title"', overview)
-        self.assertIn('href="roadmap.html#week-W09"', overview)
-        self.assertIn('awaiting confirmation', overview)
-        self.assertIn('Arche technical visit', overview)
+        self.assertIn('href="prediction.html"', overview)
+        self.assertIn('nothing has run on the robot yet', overview)
         self.assertNotIn('environment checks', overview)
         for technical_page in ('python', 'simscape', 'ros-gazebo'):
             self.assertIn(f'href="{technical_page}.html"', overview)
@@ -126,7 +125,7 @@ class DashboardTests(unittest.TestCase):
         self.assertTrue((output / 'assets/janus-kit.glb').exists())
 
     def test_weekly_and_gate_views_share_task_status_and_evidence(self):
-        fixture = json.loads((ROOT / 'site/issue-snapshot.json').read_text())['issues']
+        fixture = build_site.neutral_name(json.loads((ROOT / 'site/issue-snapshot.json').read_text())['issues'])
         by_number = {issue['number']: issue for issue in fixture}
         for slug, numbers in [('roadmap', range(1, 17)), ('progress', range(1, 17)), ('decisions', range(17, 23))]:
             page = self.pages[slug]
@@ -156,6 +155,11 @@ class DashboardTests(unittest.TestCase):
             self.assertIn(f'href="report-{name}.html"', self.pages['library'])
         self.assertTrue((ROOT / '_site/assets/pdfjs/pdf.worker.min.mjs').exists())
 
+    def test_public_pages_use_the_neutral_project_name(self):
+        for path in (ROOT / '_site').rglob('*.html'):
+            self.assertNotRegex(path.read_text(), r'\bJANUS\b', path.name)
+        self.assertEqual(build_site.neutral_name([{'body': 'a\nJANUS run'}]), [{'body': 'a\nCaster twin run'}])
+
     def test_accessibility_basics(self):
         for page in self.pages.values():
             self.assertIn('lang="en"', page)
@@ -169,7 +173,7 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('aria-label="Arche home"', self.html)
 
     def test_separate_routes_without_invented_visuals(self):
-        self.assertEqual(len(self.pages), 12)
+        self.assertEqual(len(self.pages), 13)
         for slug, page in self.pages.items():
             if slug in ('python', 'simscape', 'ros-gazebo'):
                 self.assertIn('data-page="index" aria-current="location"', page)

@@ -353,3 +353,4 @@ html:has(.figure-viewer[open]) { overflow: hidden; }
   .figure-viewer-tools { width: 100%; }
   .figure-viewer-tools form { margin-left: auto; }
 }
+.research-frame .data-table.table-narrow { min-width: 0; }

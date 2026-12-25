@@ -2,7 +2,7 @@
 
 Updated 27 November 2026. The operator-assisted pilot, company telemetry and independent pose reference are pending.
 
-The [JANUS experiment record](../progress/2026-11-27-janus-experiments.md) contains the simulation qualification.
+The [Caster twin experiment record](../progress/2026-11-27-janus-experiments.md) contains the simulation qualification.
 
 | Item | State | Evidence / owner | Original target |
 | --- | --- | --- | --- |

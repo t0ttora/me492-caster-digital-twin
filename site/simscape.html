@@ -20,7 +20,7 @@
     </div>
   </section>
   <section class="log-chapter" id="instrumentation">
-    <header><p class="eyebrow">November · Contact instrumentation</p><h2>Building V5 and instrumenting V6</h2><p>V5 refined the contact cylinders. V6 added measurement channels for axle pose, caster angle, wheel motion and individual normal loads. The later JANUS runs also recorded contact penetration and axle effort. The saved V6 model and the reconstructed +30° alignment experiment are separate files.</p></header>
+    <header><p class="eyebrow">November · Contact instrumentation</p><h2>Building V5 and instrumenting V6</h2><p>V5 refined the contact cylinders. V6 added measurement channels for axle pose, caster angle, wheel motion and individual normal loads. The later Caster twin runs also recorded contact penetration and axle effort. The saved V6 model and the reconstructed +30° alignment experiment are separate files.</p></header>
     <div class="log-evidence">
       <div class="log-figure-grid">
         <figure><a href="assets/development/v5-step-refinement.png"><img src="assets/development/v5-step-refinement.png" loading="lazy" alt="V5 result comparing output traces at two numerical step sizes"></a><figcaption><strong>V5 refinement.</strong> The swivel rate still differed by 0.00548 rad/s between 50 and 25 µs, above the 0.0001 rad/s criterion.</figcaption></figure>
@@ -42,7 +42,7 @@
     </div>
   </section>
   <section class="log-chapter" id="motion">
-    <header><p class="eyebrow">JANUS · Measured pose</p><h2>Closing the loop on motion and terrain</h2><p>The native controller reads axle pose and turns it into effort commands inside the simulation. We added gate and dwell checks to detect early stops, incorrect turns or drift after arrival.</p></header>
+    <header><p class="eyebrow">Caster twin · Measured pose</p><h2>Closing the loop on motion and terrain</h2><p>The native controller reads axle pose and turns it into effort commands inside the simulation. We added gate and dwell checks to detect early stops, incorrect turns or drift after arrival.</p></header>
     <div class="log-evidence">
       <div class="log-figure-grid">
         <figure><a href="reports/janus/native-m04-s-path.png"><img src="reports/janus/native-m04-s-path.png" loading="lazy" alt="Native Simscape S reference and measured path with tracking and terminal checks"></a><figcaption><strong>M04 S path.</strong> Two opposing 0.30 m arcs and a +45° caster start. The acceptance file reports 1.07 mm geometric RMSE and 11.25 mm terminal position error.</figcaption></figure>
@@ -54,7 +54,7 @@
     </div>
   </section>
   <section class="log-chapter" id="qr">
-    <header><p class="eyebrow">JANUS · Projected observations</p><h2>Revising the QR docking controller</h2><p>The native plant supplies measured pose and torque. The controller receives ideal projected QR corners. Four early V4 runs stopped beyond the 265 mm depth limit. Revised runs held depth and mechanical pose bounds together for 0.40 s.</p></header>
+    <header><p class="eyebrow">Caster twin · Projected observations</p><h2>Revising the QR docking controller</h2><p>The native plant supplies measured pose and torque. The controller receives ideal projected QR corners. Four early V4 runs stopped beyond the 265 mm depth limit. Revised runs held depth and mechanical pose bounds together for 0.40 s.</p></header>
     <div class="log-evidence">
       <div class="log-figure-grid">
         <figure><a href="reports/janus/native-qr-loss-v4.png"><img src="reports/janus/native-qr-loss-v4.png" loading="lazy" alt="Native QR blackout trace including command, optical signal and measured contact forces"></a><figcaption><strong>Finite blackout.</strong> The first invalid sample and zero forward request appear at 1.01 s. The stop dwell completed at 1.33 s. The run resumed after a valid observation returned.</figcaption></figure>
@@ -75,7 +75,7 @@
     <h2>Model downloads and raw data</h2>
     <dl class="research-ledger technical-ledger">
       <div><dt>V5 and V6</dt><dd><a href="downloads/caster_visual_v5_cylinder_contact.slx" download>V5 contact model ↓</a> · <a href="downloads/caster_visual_v6_measurements.slx" download>V6 measurements model ↓</a> · <a href="downloads/evidence_latest_alignment_replay.slx" download>Alignment replay model ↓</a> · <a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/models/simscape-v6/evidence">Full-rate alignment CSV and manifest ↗</a></dd></div>
-      <div><dt>JANUS native</dt><dd><a href="downloads/native_M04_contract_S_r1.slx" download>M04 closed-loop S model ↓</a> · <a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/models/simscape-janus">Full model index, scripts and run instructions ↗</a></dd></div>
+      <div><dt>Caster twin native</dt><dd><a href="downloads/native_M04_contract_S_r1.slx" download>M04 closed-loop S model ↓</a> · <a href="https://github.com/t0ttora/me492-caster-digital-twin/tree/main/models/simscape-janus">Full model index, scripts and run instructions ↗</a></dd></div>
     </dl>
     <p>The native files use MATLAB R2026b with Simulink, Simscape and Simscape Multibody. Published geometry and contact parameters describe simulation fixtures. The physical pilot supplies the independent measurements for calibration.</p>
   </section>

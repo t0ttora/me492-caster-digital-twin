@@ -9,9 +9,9 @@ The 16 semester tasks and six decision gates were reconciled against the public 
 
 ## Results available now
 
-All 40 JANUS cases passed their required simulation checks across Python, native Simscape and ROS 2/Gazebo. The public physical run inventory has zero entries. ViNT has separate offline interface evidence. The RQ3 yaw-error prediction comparison still needs a suitable telemetry dataset and held-out evaluation.
+All 40 Caster twin cases passed their required simulation checks across Python, native Simscape and ROS 2/Gazebo. The public physical run inventory has zero entries. ViNT has separate offline interface evidence. The RQ3 yaw-error prediction comparison still needs a suitable telemetry dataset and held-out evaluation.
 
-[Qualification matrix](../../reports/janus/qualification-matrix.tsv) · [Technical report](../../reports/Arche_JANUS_Teknik_Rapor_TR.pdf) · [Illustrated case cards](../../reports/Arche_JANUS_Vaka_Kartlari_TR.pdf) · [Experiment record](2026-11-27-janus-experiments.md)
+[Qualification matrix](../../reports/janus/qualification-matrix.tsv) · [Experiment record](2026-11-27-janus-experiments.md)
 
 ## Next evidence
 

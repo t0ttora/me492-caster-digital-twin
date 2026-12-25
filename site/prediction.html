@@ -1,0 +1,71 @@
+<section class="section">
+  <header class="research-heading">
+    <p class="eyebrow">Calibration and prediction · <time datetime="2026-12-25">25 December 2026</time></p>
+    <h1>Predicting caster disturbances</h1>
+    <p>I calibrated the caster-aware model on recordings from a physical differential-drive robot, then trained a predictor that warns of a yaw disturbance before it starts. This page covers the method, how much each step improved, and what still fails.</p>
+  </header>
+  <section class="checkpoint" aria-labelledby="prediction-status">
+    <div><p class="eyebrow">Current state</p><h2 id="prediction-status">Works offline in straight driving</h2><p>With the virtual caster state, the predictor names the side of an upcoming disturbance half a second ahead in 86% of held-out straight-driving samples, up from 70% without it. It has not run on the robot yet.</p></div>
+    <div><h3>What is published here</h3><p>Methods, relative improvements and limitations. The recordings, the platform’s dimensions, its interfaces and the fitted parameters are private, so error reductions are given as percentages.</p></div>
+  </section>
+</section>
+
+<section class="section technical-section" id="method" aria-labelledby="method-title">
+  <h2 id="method-title">Method</h2>
+  <dl class="research-ledger">
+    <div><dt>1 · Calibrate</dt><dd>Fit the planar caster model to recorded commands and motion with an evolutionary search (CMA-ES). Whole recordings are held out, never slices of one.</dd></div>
+    <div><dt>2 · Infer the caster</dt><dd>The caster angle is not measured. A particle filter estimates it from the robot’s own motion. Straight driving realigns a trailing caster, and the filter uses that as its reference.</dd></div>
+    <div><dt>3 · Predict</dt><dd>Gradient-boosted trees combine recent motion with the estimated caster state. They output the chance of a disturbance, its side and its size.</dd></div>
+    <div><dt>4 · Correct</dt><dd>Replay the recorded disturbances and test whether acting on the prediction beats reacting to the measured yaw rate alone.</dd></div>
+  </dl>
+</section>
+
+<section class="section technical-section" id="twin" aria-labelledby="twin-title">
+  <h2 id="twin-title">Digital twin calibration</h2>
+  <p>Compared with the same model using its earlier provisional parameters, on recordings held out of the fit.</p>
+  <div class="table-scroll" role="region" aria-label="Calibration results" tabindex="0"><table class="data-table table-narrow"><thead><tr><th scope="col">Measure</th><th scope="col">Change after calibration</th></tr></thead><tbody>
+    <tr><th scope="row">Median heading error at the end of a run</th><td class="numeric">68% lower</td></tr>
+    <tr><th scope="row">Heading error in the worst run</th><td class="numeric">12% lower</td></tr>
+    <tr><th scope="row">Yaw-rate error, all runs</th><td class="numeric">20% lower</td></tr>
+    <tr><th scope="row">Yaw-rate error, runs with turns</th><td class="numeric">20% lower</td></tr>
+  </tbody></table></div>
+  <p>A command-only baseline with no caster physics is a harder test. Against it, yaw-rate error fell 18% overall. In straight driving there was almost no gain, and wheel-speed error was 5% worse.</p>
+  <p><strong>What the twin does not reproduce:</strong> the sharp yaw disturbance when the caster reorients. The calibrated planar model produces about a tenth of its measured peak. A second twin in MuJoCo reaches about 80% of the peak but gets the side right no better than chance. The predictor therefore learns this part from data.</p>
+</section>
+
+<section class="section technical-section" id="prediction" aria-labelledby="prediction-title">
+  <h2 id="prediction-title">Prediction half a second ahead</h2>
+  <p>Straight driving, scored only while the robot is still calm. The model sees past motion and the current command, as it would on a live robot. Cross-validation uses the training recordings only.</p>
+  <div class="table-scroll" role="region" aria-label="Prediction results" tabindex="0"><table class="data-table"><thead><tr><th scope="col">Measure</th><th scope="col">Evaluation</th><th scope="col">Motion history only</th><th scope="col">With virtual caster state</th></tr></thead><tbody>
+    <tr><th scope="row">Correct side</th><td>Held-out runs</td><td class="numeric">70%</td><td class="numeric">86%</td></tr>
+    <tr><th scope="row">Correct side</th><td>Cross-validation</td><td class="numeric">70%</td><td class="numeric">76%</td></tr>
+    <tr><th scope="row">Warning quality (average precision, 1 is perfect)</th><td>Held-out runs</td><td class="numeric">0.48</td><td class="numeric">0.59</td></tr>
+    <tr><th scope="row">Warning quality (average precision, 1 is perfect)</th><td>Cross-validation</td><td class="numeric">0.26</td><td class="numeric">0.45</td></tr>
+  </tbody></table></div>
+  <p>The method does not work around commanded turns: in cross-validation the side was right 38% of the time there. For now the predictor is meant for straight driving only.</p>
+  <p>The caster angle can be checked only in simulation, where the true angle is known. While the simulated caster reorients, the median error is 23°, against 71° if it is assumed to be always aligned. That is enough to tell the direction of the swing, not to measure the angle precisely.</p>
+</section>
+
+<section class="section technical-section" id="correction" aria-labelledby="correction-title">
+  <h2 id="correction-title">Would acting on it help?</h2>
+  <p>Heading deviation left after correction, as a share of the uncorrected deviation. This is a calculation on held-out recordings, not a robot test. It assumes that the correction does not change the caster’s behaviour and that the next half second of commands is known.</p>
+  <div class="table-scroll" role="region" aria-label="Correction results" tabindex="0"><table class="data-table table-narrow"><thead><tr><th scope="col">Assumed command delay</th><th scope="col">Yaw-rate feedback only</th><th scope="col">With prediction</th></tr></thead><tbody>
+    <tr><th scope="row">50 ms</th><td class="numeric">38%</td><td class="numeric">33%</td></tr>
+    <tr><th scope="row">100 ms</th><td class="numeric">52%</td><td class="numeric">46%</td></tr>
+    <tr><th scope="row">200 ms</th><td class="numeric">70%</td><td class="numeric">59%</td></tr>
+  </tbody></table></div>
+  <p>Feedback does most of the work. Prediction removes a further 11–16% of what feedback leaves. At 50 ms and 100 ms, most of that gain is also available without the caster estimate; at 200 ms the estimate supplies about half of it. At 50 ms, prediction also makes the overall yaw-rate error slightly worse than feedback alone.</p>
+</section>
+
+<section class="section technical-section" id="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">Limits and next steps</h2>
+  <ul>
+    <li>The data are few: one robot and one recording session. Scores were still rising when the last quarter of the training data was added.</li>
+    <li>I looked at the held-out recordings several times during development. New, untouched recordings are needed to confirm these numbers.</li>
+    <li>There was no independent position reference, so position accuracy is not claimed.</li>
+    <li>That the caster causes these disturbances is an inference from their timing. The caster was not observed directly.</li>
+    <li>The size of a disturbance is still predicted poorly.</li>
+  </ul>
+  <p>In progress: comparing model architectures under live conditions, reducing false warnings, and a real-time version that first only observes. Next: a controlled recording session kept aside as the final test.</p>
+  <ul class="evidence-links"><li><a href="records/docs/progress/2026-12-25-calibration-and-prediction.html">Dated progress record ↗</a></li><li><a href="records/docs/research/learning-task.html">Original prediction task ↗</a></li><li><a href="python.html">Caster model in Python ↗</a></li></ul>
+</section>

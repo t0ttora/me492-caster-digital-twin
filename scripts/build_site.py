@@ -20,12 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / '_site'
 REPO = 't0ttora/me492-caster-digital-twin'
 GH = f'https://github.com/{REPO}'
-PAGES = [('index', 'Overview'), ('results', 'Results'), ('progress', 'Progress'), ('vision', 'Vision'), ('python', 'Python'), ('simscape', 'Native Simscape'), ('ros-gazebo', 'ROS 2 / Gazebo'), ('tasks', 'Tasks'), ('roadmap', 'Roadmap'), ('decisions', 'Decisions'), ('library', 'Library'), ('about', 'About')]
+PAGES = [('index', 'Overview'), ('results', 'Results'), ('prediction', 'Prediction'), ('progress', 'Progress'), ('vision', 'Vision'), ('python', 'Python'), ('simscape', 'Native Simscape'), ('ros-gazebo', 'ROS 2 / Gazebo'), ('tasks', 'Tasks'), ('roadmap', 'Roadmap'), ('decisions', 'Decisions'), ('library', 'Library'), ('about', 'About')]
 REPORTS = [('ME492_Final_Roadmap_and_Arche_Visit_EN', 'Execution baseline & Arche visit'), ('ME492_Timetable_EN', 'Semester timetable'),
            ('Arche_Academic_Report_Typeset_EN_2026-11-16', 'Academic simulation progress report'),
-           ('Arche_V2_Controller_Design_EN', 'Python V2 controller calculations'),
-           ('Arche_JANUS_Teknik_Rapor_TR', 'JANUS motion and docking report (Turkish)'),
-           ('Arche_JANUS_Vaka_Kartlari_TR', 'JANUS illustrated case cards (Turkish)')]
+           ('Arche_V2_Controller_Design_EN', 'Python V2 controller calculations')]
 STATUS = {'planned': 'Planned', 'in-progress': 'In progress', 'blocked': 'Blocked', 'verified': 'Verified', 'closed': 'Closed · unverified', 'unclassified': 'Unclassified', 'conflicting': 'Conflicting labels'}
 ENVIRONMENTS = {'Python': 'Python', 'Simscape': 'Native Simscape', 'Gazebo Linux': 'Live Gazebo', 'Gazebo kamerası / video': 'Gazebo camera replay', 'ROS 2 Linux': 'Live ROS 2', 'ROS 2 + Gazebo Linux': 'Live ROS 2 / Gazebo'}
 
@@ -364,7 +362,20 @@ def case_index(cases, notes, scenes):
     return ''.join(sections)
 
 
+def neutral_name(value):
+    # Issue text and commit titles are written on GitHub; the site uses the public project name.
+    if isinstance(value, str):
+        value = re.sub(r'\[([^\]]+)\]\([^)]*Arche_JANUS_[^)]*\)', r'\1', value)  # These two reports are not on the site.
+        return re.sub(r'\bJANUS\b', 'Caster twin', value)
+    if isinstance(value, list):
+        return [neutral_name(item) for item in value]
+    if isinstance(value, dict):
+        return {key: neutral_name(item) for key, item in value.items()}
+    return value
+
+
 def build(issues, comments):
+    issues, comments = neutral_name(issues), neutral_name(comments)
     if OUT.is_symlink():
         raise ValueError('Refusing a symlinked build output')
     if OUT.exists():
@@ -386,7 +397,7 @@ def build(issues, comments):
     shutil.copytree(ROOT / 'site/scenes', OUT / 'scenes')
     for name in ('style.css', 'journal.css', 'app.js'):
         shutil.copyfile(ROOT / 'site' / name, OUT / name)
-    shutil.copytree(ROOT / 'reports', OUT / 'reports', ignore=shutil.ignore_patterns('*.md'))
+    shutil.copytree(ROOT / 'reports', OUT / 'reports', ignore=shutil.ignore_patterns('*.md', 'Arche_JANUS_*'))
     documents = [Path('CONTRIBUTING.md'), *sorted(p.relative_to(ROOT) for p in (ROOT / 'docs').rglob('*.md')), Path('reports/README.md')]
     doc_links = []
     for path in documents:
@@ -459,7 +470,7 @@ def build(issues, comments):
     commits = []
     for line in log.splitlines():
         sha, date, title = line.split('\t', 2)
-        commits.append(f'<a href="{GH}/commit/{sha}"><span>{escape(title)}</span><small>{date} · {sha[:7]} ↗</small></a>')
+        commits.append(f'<a href="{GH}/commit/{sha}"><span>{escape(neutral_name(title))}</span><small>{date} · {sha[:7]} ↗</small></a>')
     access = Path('docs/access/access-register.md')
     decisions = Path('docs/planning/decisions.md')
     with (ROOT / 'docs/research/run-inventory.csv').open() as source:
@@ -560,6 +571,8 @@ def build(issues, comments):
     scene_app.write_text(scene_app.read_text().replace("'./viewer.js'", f"'./viewer.js?v={version}'"))
     python_lab = OUT / 'assets/python-lab.mjs'
     python_lab.write_text(python_lab.read_text().replace("'./python-worker.mjs'", f"'./python-worker.mjs?v={version}'"))
+    for path in [*(OUT / 'reports').rglob('*.html'), *(OUT / 'scenes/data').glob('*.json')]:
+        path.write_text(neutral_name(path.read_text()))
     validate_links()
     print(f'Built {len(tasks)} tasks, {len(roadmap)} weeks, {len(documents)} documents and {len(journal)} journal entries.')
 

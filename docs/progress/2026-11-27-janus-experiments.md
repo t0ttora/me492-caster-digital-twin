@@ -1,6 +1,6 @@
-# JANUS motion and QR docking experiments
+# Caster twin motion and QR docking experiments
 
-The JANUS case register covers 12 motion, 20 QR and 8 operational cases.
+The Caster twin case register covers 12 motion, 20 QR and 8 operational cases.
 The Python V2.3 extension uses the existing caster model and adds
 waypoint gates, camera-relative QR observations and explicit docking
 events. The ROS 2/Gazebo package has both Mac offline fixtures and a
@@ -10,9 +10,7 @@ current qualification matrix. Physical commissioning, contact geometry
 approval and charging validation are tracked with the operator-assisted
 pilot.
 
-[Technical report in Turkish](../../reports/Arche_JANUS_Teknik_Rapor_TR.pdf) ·
 [40-case qualification matrix](../../reports/janus/qualification-matrix.tsv) ·
-[Illustrated case cards in Turkish](../../reports/Arche_JANUS_Vaka_Kartlari_TR.pdf) ·
 [First-run case archive](../../reports/janus/case-analysis.tsv)
 
 ## Python motion and docking
