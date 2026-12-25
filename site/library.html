@@ -1,22 +1,24 @@
 <section id="library" class="section">
-  <header class="research-heading"><p class="eyebrow">Arche research archive</p><h1>Library</h1><p>Reports, test protocols and the records behind the published results.</p></header>
+  <header class="research-heading"><p class="eyebrow">Arche research archive</p><h1>Library</h1><p>The research I did before and during the build, with the protocols, reports and records behind the results.</p></header>
   <nav class="jump-links result-nav" aria-label="Library sections">
-    <a href="#published-reports">Reports</a><a href="#datasets">Data and models</a><a href="#research-index">All records</a><a href="vision.html">Research by question</a>
+    <a href="#research-index">Research and records</a><a href="#published-reports">PDF reports</a><a href="#datasets">Data and models</a><a href="vision.html">Research by question</a>
   </nav>
-  <h2 id="published-reports" class="library-heading">Primary reports</h2>
-  <div class="library-feature">
-  </div>
+  <section class="technical-section document-catalog" id="research-index"><h2>Research and records</h2>
+  <div class="task-toolbar"><div class="task-types" role="group" aria-label="Record type">{{RECORD_FILTERS}}</div>
+  <label class="search library-search" hidden><span class="sr-only">Find a record</span><input id="library-search" type="search" placeholder="Search records"></label></div>
+  <p id="library-count" class="muted small" role="status"></p>
+  {{DOCUMENTS}}</section>
+  <h2 id="published-reports" class="library-heading">PDF reports</h2>
   <div class="table-scroll" role="region" aria-label="Published reports" tabindex="0">
     <table class="data-table report-catalog"><caption>Published reports</caption><thead><tr><th scope="col">Document</th><th scope="col">Version / date</th><th scope="col">Format</th></tr></thead><tbody>
       <tr><th scope="row"><a href="report-ME492_Final_Roadmap_and_Arche_Visit_EN.html">Execution baseline and Arche visit ↗</a></th><td>v1.1 · 30 Sep 2026</td><td>PDF · EN · 11 pages</td></tr>
       <tr><th scope="row"><a href="report-ME492_Timetable_EN.html">Semester timetable ↗</a></th><td>30 Sep 2026</td><td>PDF · EN · 2 pages</td></tr>
       <tr><th scope="row"><a href="report-Arche_Academic_Report_Typeset_EN_2026-11-16.html">Academic simulation progress report ↗</a></th><td>16 Nov 2026</td><td>PDF · EN · 16 pages</td></tr>
       <tr><th scope="row"><a href="report-Arche_V2_Controller_Design_EN.html">Python V2 controller calculations ↗</a></th><td>15 Nov 2026</td><td>PDF · EN · 3 pages</td></tr>
+      <tr><th scope="row"><a href="report-Arche_Mechanical_Derivation_EN.html">Mechanical derivation of the caster model ↗</a></th><td>Oct 2026</td><td>PDF · EN</td></tr>
+      <tr><th scope="row"><a href="report-Arche_Calculation_Proofs_EN.html">Calculation proofs ↗</a></th><td>Nov 2026</td><td>PDF · EN</td></tr>
     </tbody></table>
   </div>
   <section class="technical-section" id="datasets"><h2>Data and models</h2>
   <ul class="evidence-links"><li><a href="reports/janus/qualification-matrix.tsv">Qualification matrix (TSV)</a></li><li><a href="records/docs/progress/2026-11-27-weekly-review.html">27 November weekly review</a></li><li><a href="python.html#source">Python datasets and source</a></li><li><a href="simscape.html#models">Native models</a></li><li><a href="ros-gazebo.html#evidence">ROS 2 / Gazebo telemetry</a></li></ul></section>
-  <section class="technical-section document-catalog" id="research-index"><h2>All research records</h2>
-  <label class="library-search" hidden>Find a record <input id="library-search" type="search" placeholder="Title or record type"></label>
-  <p id="library-count" class="muted small" role="status"></p><div class="table-scroll" role="region" aria-label="Methods and records" tabindex="0"><table class="data-table"><thead><tr><th scope="col">Document</th><th scope="col">Record type</th></tr></thead><tbody>{{DOCUMENTS}}</tbody></table></div></section>
 </section>

@@ -173,6 +173,12 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', self.html)
         self.assertIn('aria-label="Arche home"', self.html)
 
+    def test_interface_ids_used_by_the_script_exist(self):
+        script = (ROOT / 'site/app.js').read_text()
+        self.assertIn('figureViewer.showModal()', script)
+        for name in set(re.findall(r"querySelector\('#((?:figure|library|task)-[a-z-]+)'\)", script)):
+            self.assertIn(f'id="{name}"', self.html, name)
+
     def test_separate_routes_without_invented_visuals(self):
         self.assertEqual(len(self.pages), 13)
         for slug, page in self.pages.items():
@@ -181,7 +187,7 @@ class DashboardTests(unittest.TestCase):
             else:
                 self.assertIn(f'data-page="{slug}" aria-current="page"', page)
             self.assertNotIn('data-page="manifesto"', page)
-            self.assertNotIn('<svg', page)
+            self.assertNotIn('<svg', re.search(r'<main.*?</main>', page, re.S)[0])  # Interface icons live outside the content.
             self.assertNotIn('experiment-figure', page)
             self.assertIn('href="tasks.html"', page)
         self.assertNotIn('class="task"', self.pages['index'])
