@@ -123,7 +123,7 @@ class DashboardTests(unittest.TestCase):
                 for a, b in zip(track['samples'], track['samples'][1:]):
                     self.assertLess(a[0], b[0], code)
                     self.assertLess(math.dist(a[1:3], b[1:3]) / (b[0] - a[0]), .5, code)
-        self.assertTrue((output / 'assets/janus-kit.glb').exists())
+        self.assertTrue((output / 'assets/caster-kit.glb').exists())
 
     def test_weekly_and_gate_views_share_task_status_and_evidence(self):
         fixture = build_site.neutral_name(json.loads((ROOT / 'site/issue-snapshot.json').read_text())['issues'])

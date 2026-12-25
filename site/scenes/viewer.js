@@ -1,17 +1,32 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const { Vector3, Quaternion } = THREE;
 const UP = new Vector3(0, 1, 0);
 const LEFT = new Vector3(0, 0, -1);
 const FORWARD = new Vector3(1, 0, 0);
 const color = {
-  fixture: 0x919d9d, guard: 0x8b9e9e, terrain: 0x8f9e9d, dock: 0x9ba7a4,
-  surface: 0x515d5d, axle: 0x899494, actor: 0xb76d36, mast: 0x99a9aa, trim: 0xeeeade, edge: 0x6d7774,
-  path: 0x1b8c77, pad: 0x5b7872, amber: 0xe2a54d, casterFloor: 0x262626,
+  concrete: 0xffffff, slabEdge: 0xd5e0ec,
+  fixture: 0xdde5ee, guard: 0xdde5ee, terrain: 0xe6edf5, dock: 0xdde5ee,
+  surface: 0xcfe2f6, axle: 0xdfe3e8, actor: 0xff5b3a, mast: 0xdfe3e8, trim: 0xb5cfea, edge: 0xdfe3e8,
+  path: 0x1f8ff0, pad: 0xdde5ee, amber: 0xffc928, casterFloor: 0xffffff,
 };
+// Flat colours for the parts of the model kit, by material name.
+const paint = {
+  'RAL blue grey, satin powder coat': 0x1f8ff0, 'Anodised panel': 0x1b1d22, 'Brushed steel': 0xffffff,
+  'Silver fastener': 0x1b1d22, 'Moulded EPDM': 0x1b1d22, 'Tire tread': 0x1b1d22, 'Textured polymer': 0x1b1d22,
+  'Ivory screen print': 0x1b1d22, 'Safety amber': 0xffc928, 'E-stop red': 0xff5b3a, 'Optical lens': 0x1f5ff2,
+  'Registration blue': 0xc8f036, 'Station anodised aluminium': 0xffffff, 'Placard PVC': 0xffffff,
+};
+const paintByPart = [
+  [/^Top.service.cover/, 0xff5b3a], [/^(WHEEL_[LR]|Caster).hub/, 0xff5b3a], [/^Trailing.fork.bridge/, 0xff5b3a],
+  [/^Lower.structural.tray/, 0xdfe3e8], [/^QR.stand.foot/, 0x1b1d22], [/^cone/, 0xff5b3a],
+];
+// Two hard steps of light, so the parts read as drawn objects.
+const steps = new THREE.DataTexture(new Uint8Array([176, 255]), 2, 1, THREE.RedFormat);
+steps.minFilter = steps.magFilter = THREE.NearestFilter;
+steps.needsUpdate = true;
 const ZERO = new Vector3();
 
 const xyz = (x, y, z) => new Vector3(x, z, -y);
@@ -68,19 +83,12 @@ export class JanusViewer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.domElement.setAttribute('aria-label','Simulation robot and test fixture');
     host.prepend(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    this.sensorBackground = new THREE.Color(0x111111);
-    const environment = new RoomEnvironment();
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(environment, .055).texture;
-    this.scene.environmentIntensity = .62;
-    environment.dispose();
-    pmrem.dispose();
+    this.sensorBackground = new THREE.Color(0x1f8ff0);
 
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 40);
     this.sensor = new THREE.PerspectiveCamera(48, 1, .016, 20);
@@ -92,8 +100,8 @@ export class JanusViewer {
     this.controls.minPolarAngle = .001;
     this.controls.maxPolarAngle = Math.PI/2 - .075;
     this.controls.addEventListener('change', () => { this.updateRuler(); this.render(); });
-    const fill = new THREE.HemisphereLight(0xf6f7e9,0x5e6867,1.36);
-    this.key = new THREE.DirectionalLight(0xfff3dc, 2.25);
+    const fill = new THREE.HemisphereLight(0xffffff,0xb9d3ee,1.5);
+    this.key = new THREE.DirectionalLight(0xffffff, 1.75);
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048,2048);
     this.key.shadow.camera.near = .18;
@@ -114,9 +122,8 @@ export class JanusViewer {
   async load() {
     const loader = new GLTFLoader();
     const textureLoader = new THREE.TextureLoader();
-    const [kit, concrete, decal] = await Promise.all([
-      loader.loadAsync(new URL('./assets/janus-kit.glb', import.meta.url).href),
-      textureLoader.loadAsync(new URL('./assets/concrete.png', import.meta.url).href),
+    const [kit, decal] = await Promise.all([
+      loader.loadAsync(new URL('./assets/caster-kit.glb', import.meta.url).href),
       textureLoader.loadAsync(new URL('./assets/dock-decal.png', import.meta.url).href),
     ]);
     this.kit = kit.scene;
@@ -124,23 +131,43 @@ export class JanusViewer {
     decal.flipY = false;
     decal.magFilter = THREE.NearestFilter;
     this.decalMaterial = new THREE.MeshBasicMaterial({map: decal, toneMapped: false});
-    this.surface = concrete;
-    concrete.colorSpace = THREE.SRGBColorSpace;
-    concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping;
-    concrete.repeat.set(2.5,2.2);
-    concrete.anisotropy = Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+    this.repaint(this.kit);
     for (const name of ['ROBOT','CAMERA_HEAD','DOCK_STAND','PAYLOAD','QR_PRIMARY','QR_SECONDARY','PROP_CONE','PROP_RACK','PROP_PALLET','PROP_STACK','PROP_JACK']) {
       if (!this.kit.getObjectByName(name)) throw new Error('Model parçası bulunamadı: '+name);
     }
   }
 
+  repaint(kit) {
+    kit.traverse(part => {
+      if (!part.isMesh || /^Published/.test(part.material.name)) return;
+      const source = part.material;
+      const override = paintByPart.find(([name]) => name.test(part.name))?.[1];
+      const flat = override ?? paint[source.name];
+      part.material = new THREE.MeshToonMaterial({
+        name: source.name, gradientMap: steps, side: source.side,
+        color: flat ?? source.color, map: flat === undefined ? source.map : null,
+        transparent: source.transparent, opacity: source.opacity, depthWrite: source.depthWrite,
+      });
+    });
+  }
+
   resize() {
     const width = this.host.clientWidth, height = this.host.clientHeight;
     if (!width || !height) return;
-    this.aspect = width / height;
+    // The canvas runs under the floating cards. Views are framed in the area they leave free.
+    const css = getComputedStyle(this.host);
+    const inset = side => parseFloat(css.getPropertyValue('--free-' + side)) || 0;
+    const left = inset('left'), top = inset('top');
+    this.free = {
+      left, top,
+      width: Math.max(120, width - left - inset('right')),
+      height: Math.max(120, height - top - inset('bottom')),
+    };
+    this.aspect = this.free.width / this.free.height;
+    this.controls.panSpeed = width / this.free.width;
     this.renderer.setSize(width,height,false);
     this.sensor.aspect = this.aspect;
-    this.sensor.updateProjectionMatrix();
+    this.sensor.setViewOffset(this.free.width, this.free.height, -left, -top, width, height);
     this.updateFrustum();
     this.render();
   }
@@ -157,10 +184,10 @@ export class JanusViewer {
     this.camera.top = halfSpan; this.camera.bottom = -halfSpan;
     this.camera.left = -halfSpan*aspect; this.camera.right = halfSpan*aspect;
     const {clientWidth: width, clientHeight: height} = this.host;
-    if (this.view === 'caster' && width > 0 && height > 0 && height < 385) {
-      this.camera.setViewOffset(width, height, 0, Math.min(32, (385 - height) * .85), width, height);
-    } else {
-      this.camera.clearViewOffset();
+    if (width > 0 && height > 0 && this.free) {
+      const free = this.free;
+      const lift = this.view === 'caster' && free.height < 385 ? Math.min(32, (385 - free.height) * .85) : 0;
+      this.camera.setViewOffset(free.width, free.height, -free.left, lift - free.top, width, height);
     }
     this.updateRuler();
   }
@@ -168,8 +195,19 @@ export class JanusViewer {
   updateRuler() {
     const label = this.host.querySelector('#scene-width');
     if (!label) return;
-    const width = (this.camera.right - this.camera.left) / this.camera.zoom;
+    const width = (this.camera.right - this.camera.left) / this.camera.zoom * this.host.clientWidth / (this.free?.width || this.host.clientWidth);
     label.textContent = this.view === 'sensor' ? (this.track?.media ? 'Recorded RGB' : 'Perspective') : width.toFixed(2) + ' m across';
+  }
+
+  aimLight() {
+    const {cx,cy,w,h} = this.bounds;
+    const close = this.view === 'caster';
+    const target = close ? this.joints[0].getWorldPosition(new Vector3()) : xyz(cx,cy,0);
+    const span = close ? .3 : Math.max(w,h)*1.2;
+    this.key.target.position.copy(target);
+    this.key.position.copy(target).add(xyz(-2.4,-3.1,5));
+    Object.assign(this.key.shadow.camera,{left:-span,right:span,bottom:-span,top:span});
+    this.key.shadow.camera.updateProjectionMatrix();
   }
 
   setView(view) {
@@ -179,10 +217,9 @@ export class JanusViewer {
     this.controls.maxPolarAngle = Math.PI/2 - (view === 'caster' ? .02 : .075);
     this.scene.background = view === 'sensor' ? this.sensorBackground : null;
     if (this.casterGuide) {
-      this.floor.material = view === 'caster' ? this.material('casterFloor') : this.floorMaterials;
+      this.surroundings.visible = view !== 'caster';
       this.path.visible = this.traceVisible && view !== 'caster';
       this.casterGuide.visible = view === 'caster';
-      this.casterCutaway.visible = view === 'caster';
       for (const part of this.casterOccluders) part.visible = view !== 'caster';
     }
     this.applySection();
@@ -191,6 +228,7 @@ export class JanusViewer {
     }
     this.camera.zoom = 1;
     if (!this.bounds) return;
+    this.aimLight();
     const {cx,cy,w,h} = this.bounds;
     this.controls.target.copy(xyz(cx, cy, .10));
     if (view === 'caster') {
@@ -240,12 +278,7 @@ export class JanusViewer {
 
   material(name) {
     if (!this.materials.has(name)) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: name === 'concrete' ? 0xd7d8d0 : color[name],
-        map: name === 'concrete' ? this.surface : null,
-        roughness: ['terrain','dock','guard'].includes(name) ? .61 : .86,
-        metalness: ['terrain','dock','guard'].includes(name) ? .22 : .03,
-      });
+      const mat = new THREE.MeshToonMaterial({color: color[name], gradientMap: steps});
       this.materials.set(name,mat);
     }
     return this.materials.get(name);
@@ -253,7 +286,7 @@ export class JanusViewer {
 
   box(name, size, pos, style, parent=this.stage, rotation=[0,0,0]) {
     const [l,w,h] = size;
-    const materials = style === 'concrete' ? Array.from({length:6},(_,i)=>this.material(i===2?'concrete':'edge')) : this.material(style);
+    const materials = style === 'concrete' ? Array.from({length:6},(_,i)=>this.material(i===2?'concrete':'slabEdge')) : this.material(style);
     const ob = new THREE.Mesh(new THREE.BoxGeometry(l,h,w),materials);
     ob.name = name;
     ob.position.copy(xyz(...pos));
@@ -324,15 +357,8 @@ export class JanusViewer {
     this.path.visible = this.traceVisible;
     this.bounds = fit(track);
     const {cx,cy,w,h} = this.bounds;
-    this.key.position.copy(xyz(cx-2.4,cy-3.1,5));
-    this.key.target.position.copy(xyz(cx,cy,0));
-    const shadowSpan = Math.max(w,h)*1.2;
-    Object.assign(this.key.shadow.camera,{left:-shadowSpan,right:shadowSpan,bottom:-shadowSpan,top:shadowSpan});
-    this.key.shadow.camera.updateProjectionMatrix();
-
-    this.floor = this.box('Concrete slab',[w,h,.078],[cx,cy,-.04],'concrete');
-    this.floorMaterials = this.floor.material;
-    this.box('Slab lower band',[w+.024,h+.024,.016],[cx,cy,-.085],'edge');
+    this.box('Concrete slab',[w,h,.078],[cx,cy,-.04],'concrete');
+    this.box('Slab lower band',[w+.05,h+.05,.05],[cx,cy,-.065],'slabEdge');
     for (const side of [-1,1]) {
       this.box('Floor trim',[w*.87,.011,.001],[cx,cy+side*(h/2-.051),.001],'trim');
       for (let step=0;step<5;step++) {
@@ -455,6 +481,10 @@ export class JanusViewer {
     }
 
     this.setupCasterView(flange, mount);
+    // The caster view shows the caster alone, so the rest of the fixture hides as one group.
+    this.surroundings = new THREE.Group();
+    this.surroundings.add(...this.stage.children.filter(part => part !== this.robot && part !== this.path));
+    this.stage.add(this.surroundings);
     const raw=track.samples;
     const route=[xyz(raw[0][1],raw[0][2],Math.max(.006,raw[0][3]-.069))];
     for (const [,x,y,z] of raw) {
@@ -462,10 +492,19 @@ export class JanusViewer {
       if (route.at(-1).distanceToSquared(point)>.001**2) route.push(point);
     }
     if (route.length>1) {
-      // Each segment follows the measured axle trace. A Line avoids rounding sharp turns.
-      const g=new THREE.BufferGeometry().setFromPoints(route);
-      const m=new THREE.LineBasicMaterial({color: color.path});
-      const ob=new THREE.Line(g,m);
+      // Each segment follows the measured axle trace. A flat ribbon avoids rounding sharp turns.
+      const vertices=[], indices=[], half=.006;
+      for (let n=1;n<route.length;n++) {
+        const a=route[n-1], b=route[n], side=b.clone().sub(a).setY(0).normalize().multiplyScalar(half);
+        const at=vertices.length/3;
+        for (const p of [a,b]) vertices.push(p.x-side.z,p.y,p.z+side.x, p.x+side.z,p.y,p.z-side.x);
+        indices.push(at,at+2,at+1, at+1,at+2,at+3);
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      g.setIndex(indices);
+      const m=new THREE.MeshBasicMaterial({color: color.path, side: THREE.DoubleSide});
+      const ob=new THREE.Mesh(g,m);
       ob.userData.localMesh=true;
       ob.userData.localMaterial=true;
       this.path.add(ob);
@@ -477,47 +516,35 @@ export class JanusViewer {
   }
 
   setupCasterView(flange, mount) {
-    const [swivel, leftWheel, rightWheel, roll] = this.joints;
-    const exposedParts = [swivel, leftWheel, rightWheel, flange, mount];
+    const [swivel] = this.joints;
+    const exposedParts = [swivel, flange, mount];
     this.casterOccluders = this.robot.children.filter(part => !exposedParts.includes(part));
-    // The shell outline shows the caster in its installed position without occluding the fork.
-    const shell = this.robot.getObjectByName('Powder_coated_chassis');
-    this.casterCutaway = new THREE.LineSegments(
-      new THREE.EdgesGeometry(shell.geometry, 28),
-      new THREE.LineBasicMaterial({color: 0x9a9a9a, transparent: true, opacity: .45})
-    );
-    this.casterCutaway.position.copy(shell.position);
-    this.casterCutaway.quaternion.copy(shell.quaternion);
-    this.casterCutaway.scale.copy(shell.scale);
-    this.casterCutaway.userData.localMesh = true;
-    this.casterCutaway.userData.localMaterial = true;
-    this.casterCutaway.visible = false;
-    this.robot.add(this.casterCutaway);
-
     const guide = this.casterGuide = new THREE.Group();
     guide.name = 'Caster angle reference';
     guide.visible = false;
-    guide.position.copy(swivel.position).addScaledVector(UP,.014);
+    // A dial on the floor under the swivel axis: fixed forward mark, rotating trail pointer.
+    guide.position.copy(swivel.position).setY(-.066);
     this.robot.add(guide);
-    const trail = -roll.position.x;
-    const radius = trail + .012;
-    const line = (name, points, tint, loop = false) => {
-      const geometry = new THREE.BufferGeometry().setFromPoints(points);
-      const material = new THREE.LineBasicMaterial({color: tint, toneMapped: false});
-      const object = loop ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
-      object.name = name;
-      object.userData.localMesh = true;
-      object.userData.localMaterial = true;
-      guide.add(object);
-      return object;
+    const flat = (name, geometry, tint, parent = guide) => {
+      const mesh = new THREE.Mesh(geometry.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: tint}));
+      mesh.name = name;
+      mesh.userData.localMesh = true;
+      mesh.userData.localMaterial = true;
+      parent.add(mesh);
+      return mesh;
     };
-    const ring = Array.from({length: 64}, (_, i) => {
-      const angle = i * Math.PI / 32;
-      return xyz(radius * Math.cos(angle), radius * Math.sin(angle), 0);
-    });
-    line('Fixed swivel scale', ring, 0x777777, true);
-    line('Chassis forward reference', [xyz(radius-.008,0,0),xyz(radius+.010,0,0)], 0x9edaff);
-    this.casterTrail = line('Rotating trail direction', [ZERO, xyz(-trail,0,0)], 0xf1ad67);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(.128,.128,.010,96),this.material('casterFloor'));
+    plate.name = 'Swivel plate';
+    plate.position.y = -.0055;
+    plate.receiveShadow = true;
+    plate.userData.localMesh = true;
+    guide.add(plate);
+    flat('Fixed swivel scale', new THREE.RingGeometry(.094, .097, 96), 0xb5cfea);
+    flat('Chassis forward reference', new THREE.PlaneGeometry(.022, .006).translate(.0955, 0, .0004), 0x17171b);
+    this.casterTrail = new THREE.Group();
+    guide.add(this.casterTrail);
+    flat('Rotating trail direction', new THREE.PlaneGeometry(.094, .004).translate(-.047, 0, .0006), 0xff5b3a, this.casterTrail);
+    flat('Trail pointer end', new THREE.CircleGeometry(.007, 32).translate(-.0955, 0, .0008), 0xff5b3a, this.casterTrail);
     this.casterTrail.visible = this.track.jointSignals.includes('caster');
   }
 
@@ -595,6 +622,7 @@ export class JanusViewer {
       const delta = this.joints[0].getWorldPosition(new Vector3()).sub(previousPivot);
       this.controls.target.add(delta);
       this.camera.position.add(delta);
+      this.aimLight();
     }
     this.sensor.position.copy(this.head.getWorldPosition(ZERO.clone()));
     const direction=this.head.getWorldQuaternion(new Quaternion());

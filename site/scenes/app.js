@@ -302,7 +302,7 @@ function seek(t) {
     const markerShift = latestAt(track.setup.markerTimeline || [],time);
     if (markerShift && markerShift[1] === null) state = 'Test fixture · tag hidden';
     else if (markerShift) state = 'Test fixture · tag returned 120 mm left';
-    $('tracking-status').textContent=state;
+    $('tracking-status').textContent=view==='sensor'?state:'';
   }
 }
 
